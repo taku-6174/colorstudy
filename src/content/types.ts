@@ -1,6 +1,8 @@
 // 教材データの型。単元を増やすときは src/content/units/ に1ファイル足して、index.ts に登録する。
 
 import type { PColor } from '../color/pccs'
+import type { RoundKind } from '../game/rounds'
+import type { LabId } from '../router'
 
 /** 将来の課金で使う区分。今は全部 'free' として動く（課金処理はまだない） */
 export type Access = 'free' | 'grade3' | 'grade2'
@@ -16,6 +18,12 @@ export type Block =
   | { kind: 'swatches'; colors: PColor[]; caption?: string; showNotation?: boolean }
   | { kind: 'toneMap'; caption?: string }
   | { kind: 'table'; head: string[]; rows: string[][]; review?: string }
+  /** 左右に同じ色を置き、背景だけ変えて見せる図。「背景を消す」で同じ色だと確かめられる */
+  | { kind: 'contrastDemo'; bg: [PColor, PColor]; center: PColor; caption?: string }
+  /** 同じ地色に、細い線を2種類重ねて見せる図（同化） */
+  | { kind: 'assimDemo'; base: PColor; lines: [PColor, PColor]; caption?: string }
+  /** 関係するラボへのボタン */
+  | { kind: 'lab'; lab: LabId; title: string; text: string }
 
 export type LessonPage = { title: string; blocks: Block[]; access?: Access }
 
@@ -30,6 +38,9 @@ export type QuizItem = {
   /** この問題で用語ノートに書き込まれる用語 */
   notes?: string[]
   review?: string
+  /** 間違えたときに案内する解説ページ（0始まり）とラボ */
+  page?: number
+  lab?: LabId
 }
 
 export type GameStage = {
@@ -37,7 +48,7 @@ export type GameStage = {
   title: string
   summary: string
   /** src/game/ にあるゲームの種類 */
-  type: 'pickTone' | 'oddOne' | 'textColor' | 'freeDesign'
+  type: RoundKind | 'freeDesign'
   client: PersonId
   ask: string
   hint: string

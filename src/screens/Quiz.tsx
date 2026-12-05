@@ -1,17 +1,65 @@
 import { useState } from 'react'
-import { Review, Swatches, Talk, TopBar } from '../components/ui'
+import { Mark, markClass, Review, Swatches, Talk, TopBar, Verdict } from '../components/ui'
 import type { QuizItem, Unit } from '../content/types'
 import { shuffle } from '../game/random'
 import { href } from '../router'
 import { progress } from '../state/progress'
+import { sfx } from '../state/sound'
 
-/** 選択肢の並びをシャッフルした問題セットを作る */
-function makeSet(unit: Unit): QuizItem[] {
-  const items = [...unit.quiz, ...(unit.quizExtra?.() ?? [])]
-  return items.map((q) => {
-    const order = shuffle(q.choices.map((_, i) => i))
-    return { ...q, choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer) }
-  })
+/** 元の問題の番号（固定の問題だけ。毎回変わる問題は null） */
+type SetItem = QuizItem & { src: number | null }
+
+/** 選択肢の並びをシャッフルした問題を作る */
+export function shuffled(q: QuizItem): QuizItem {
+  const order = shuffle(q.choices.map((_, i) => i))
+  return { ...q, choices: order.map((i) => q.choices[i]), answer: order.indexOf(q.answer) }
+}
+
+function makeSet(unit: Unit): SetItem[] {
+  return [
+    ...unit.quiz.map((q, i) => ({ ...shuffled(q), src: i })),
+    ...(unit.quizExtra?.() ?? []).map((q) => ({ ...shuffled(q), src: null })),
+  ]
+}
+
+/** 1問ぶんの表示（確認テストと復習で共通） */
+export function QuizCard({
+  q,
+  picked,
+  onPick,
+  who = 'towa',
+}: {
+  q: QuizItem
+  picked: number | null
+  onPick: (i: number) => void
+  who?: 'towa'
+}) {
+  const answered = picked != null
+  return (
+    <>
+      <div className="card">
+        <p className="q" style={{ margin: 0 }}>
+          {q.q}
+        </p>
+        {q.colors && <Swatches colors={q.colors} />}
+      </div>
+      <div className="choices">
+        {q.choices.map((c, i) => (
+          <button key={c} className={markClass(answered, i, q.answer, picked)} disabled={answered} onClick={() => onPick(i)}>
+            <span>{c}</span>
+            <Mark answered={answered} i={i} answer={q.answer} picked={picked} />
+          </button>
+        ))}
+      </div>
+      {answered && (
+        <>
+          <Verdict ok={picked === q.answer} />
+          <Talk who={who}>{q.explain}</Talk>
+          <Review note={q.review} />
+        </>
+      )}
+    </>
+  )
 }
 
 export function Quiz({ unit }: { unit: Unit }) {
@@ -19,7 +67,9 @@ export function Quiz({ unit }: { unit: Unit }) {
   const [n, setN] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const [correct, setCorrect] = useState(0)
+  const [missed, setMissed] = useState<SetItem[]>([])
   const [fresh, setFresh] = useState<string[]>([])
+  const [allFresh, setAllFresh] = useState<string[]>([])
   const done = n >= set.length
 
   if (done) {
@@ -28,8 +78,12 @@ export function Quiz({ unit }: { unit: Unit }) {
         <TopBar title="確認テスト" back={{ name: 'unit', unit: unit.id }} />
         <div className="card center">
           <div className="score">
-            {correct}/{set.length}
+            {correct}
+            <small> / {set.length}</small>
           </div>
+          <p className="sub small" style={{ margin: 0 }}>
+            最高点 {Math.max(correct, progress.get().quizBest[unit.id] ?? 0)}
+          </p>
         </div>
         <Talk who="towa">
           {correct === set.length
@@ -38,6 +92,36 @@ export function Quiz({ unit }: { unit: Unit }) {
               ? 'いい調子。まちがえたところは解説をもう一度見ておこう。'
               : 'まだ慣れていないだけさ。解説を見直してから、もう一回やってみよう。'}
         </Talk>
+        {allFresh.length > 0 && (
+          <>
+            <h3>今回ノートに書き込んだ用語</h3>
+            <NewNotes unit={unit} ids={allFresh} />
+          </>
+        )}
+        {missed.length > 0 && (
+          <>
+            <h3>間違えた問題</h3>
+            {missed.map((q, i) => (
+              <div key={i} className="card">
+                <b className="small">× {q.q}</b>
+                <p className="sub small" style={{ margin: '4px 0 8px' }}>
+                  正解: {q.choices[q.answer]}
+                </p>
+                {q.page != null && (
+                  <a className="tag" href={href({ name: 'lesson', unit: unit.id, page: q.page })}>
+                    解説へ →
+                  </a>
+                )}
+                {q.lab && (
+                  <a className="tag" href={href({ name: 'lab', lab: q.lab })}>
+                    ラボで見る →
+                  </a>
+                )}
+              </div>
+            ))}
+            <p className="sub small">間違えた問題は「ノート → 復習」に入りました。</p>
+          </>
+        )}
         <div className="row">
           <button
             onClick={() => {
@@ -45,12 +129,14 @@ export function Quiz({ unit }: { unit: Unit }) {
               setN(0)
               setPicked(null)
               setCorrect(0)
+              setMissed([])
+              setAllFresh([])
             }}
           >
             もう一度
           </button>
           <a className="btn main" href={href({ name: 'unit', unit: unit.id })}>
-            単元にもどる
+            パートにもどる
           </a>
         </div>
       </>
@@ -58,16 +144,23 @@ export function Quiz({ unit }: { unit: Unit }) {
   }
 
   const q = set[n]
-  const answered = picked != null
   const choose = (i: number) => {
-    if (answered) return
+    if (picked != null) return
+    const ok = i === q.answer
     setPicked(i)
-    if (i === q.answer) setCorrect((c) => c + 1)
-    setFresh(progress.addNotes(unit.id, q.notes ?? []))
+    sfx.result(ok)
+    if (ok) setCorrect((c) => c + 1)
+    else setMissed((m) => [...m, q])
+    if (q.src != null) progress.answer({ kind: 'quiz', unit: unit.id, q: q.src }, ok, q.q)
+    const f = progress.addNotes(unit.id, q.notes ?? [])
+    setFresh(f)
+    setAllFresh((a) => [...a, ...f])
   }
   const next = () => {
-    const last = n + 1 >= set.length
-    if (last) progress.recordQuiz(unit.id, correct)
+    if (n + 1 >= set.length) {
+      progress.recordQuiz(unit.id, correct)
+      sfx.done()
+    }
     setN(n + 1)
     setPicked(null)
     setFresh([])
@@ -76,30 +169,16 @@ export function Quiz({ unit }: { unit: Unit }) {
 
   return (
     <>
-      <TopBar title={`確認テスト ${n + 1}/${set.length}`} back={{ name: 'unit', unit: unit.id }} />
-      <div className="card">
-        <p className="q">{q.q}</p>
-        {q.colors && <Swatches colors={q.colors} />}
+      <TopBar title="確認テスト" back={{ name: 'unit', unit: unit.id }} />
+      <div className="progressbar" aria-hidden>
+        <div style={{ width: `${(n / set.length) * 100}%` }} />
       </div>
-      <div className="choices">
-        {q.choices.map((c, i) => (
-          <button
-            key={c}
-            className={answered ? (i === q.answer ? 'ok' : i === picked ? 'ng' : '') : ''}
-            disabled={answered}
-            onClick={() => choose(i)}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-      {answered && (
+      <p className="sub small">
+        {n + 1} / {set.length}
+      </p>
+      <QuizCard q={q} picked={picked} onPick={choose} />
+      {picked != null && (
         <>
-          <Talk who="towa">
-            {picked === q.answer ? '正解！ ' : 'おしい。'}
-            {q.explain}
-          </Talk>
-          <Review note={q.review} />
           <NewNotes unit={unit} ids={fresh} />
           <button className="main go" onClick={next}>
             {n + 1 < set.length ? '次の問題' : '結果を見る'}
@@ -115,10 +194,11 @@ export function NewNotes({ unit, ids }: { unit: Unit; ids: string[] }) {
   return (
     <div>
       {ids.map((id) => (
-        <span key={id} className="tag new">
-          ノートに追加：{unit.terms[id]?.title ?? id}
-        </span>
+        <a key={id} className="tag new" href={href({ name: 'notes', tab: 'terms' })}>
+          ＋ {unit.terms[id]?.title ?? id}
+        </a>
       ))}
+      <span className="sub small">用語ノートに書き込んだ</span>
     </div>
   )
 }

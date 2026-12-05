@@ -43,6 +43,7 @@ export const toneUnit: Unit = {
           text: 'PCCSでは有彩色を**12のトーン**に分ける。下の図は、縦が明度（上ほど明るい）、横が彩度（右ほど鮮やか）。色相を切りかえて、トーンごとの色を見てみよう。',
         },
         { kind: 'toneMap', caption: '色相をタップすると、その色相の12トーンに切りかわる' },
+        { kind: 'lab', lab: 'tone', title: 'トーン図ラボでさわってみる', text: 'トーンを押すと、名前・グループ・イメージが出る' },
         {
           kind: 'p',
           text: 'いちばん右の**ビビッド（v）**が、その色相でいちばん鮮やかな色。左の列ほど灰みが強くなる。左側には無彩色の**白（W）・灰色（ltGy・mGy・dkGy）・黒（Bk）**が並ぶ。',
@@ -143,6 +144,7 @@ export const toneUnit: Unit = {
   quiz: [
     {
       q: 'PCCSで、明度と彩度をひとまとめにした「色の調子」を何という？',
+      page: 0, lab: 'tone',
       choices: ['トーン', 'ヒュー', 'バリュー', 'クロマ'],
       answer: 0,
       explain: '明度と彩度をまとめたものがトーン。PCCSは色を「色相」と「トーン」で整理する。',
@@ -150,6 +152,7 @@ export const toneUnit: Unit = {
     },
     {
       q: '純色に白だけを混ぜてできるトーン（明清色）の組み合わせは？',
+      page: 2, lab: 'tone',
       choices: ['b・lt・p', 'dp・dk・dkg', 'sf・d・g', 'v・s・dp'],
       answer: 0,
       explain: '白を混ぜると明るく澄んだ色になる。b → lt → p の順に白が多くなる。',
@@ -157,6 +160,7 @@ export const toneUnit: Unit = {
     },
     {
       q: '次のうち、暗清色のトーンはどれ？',
+      page: 2, lab: 'tone',
       choices: ['ダーク（dk）', 'ソフト（sf）', 'ライト（lt）', 'ライトグレイッシュ（ltg）'],
       answer: 0,
       explain: '暗清色は純色に黒を混ぜたトーン（dp・dk・dkg）。sf と ltg は灰色を混ぜた中間色、lt は明清色。',
@@ -165,6 +169,7 @@ export const toneUnit: Unit = {
     },
     {
       q: '同じ色相（または近い色相）で、トーンの差を大きくとった配色は？',
+      page: 3,
       choices: ['トーンオントーン配色', 'トーンイントーン配色', 'カマイユ配色', 'トリコロール配色'],
       answer: 0,
       explain: '「同系色の濃い・うすい」がトーンオントーン。',
@@ -172,6 +177,7 @@ export const toneUnit: Unit = {
     },
     {
       q: 'トーンをそろえて、色相は自由に選ぶ配色は？',
+      page: 3,
       choices: ['トーンオントーン配色', 'トーンイントーン配色', 'セパレーション', 'グラデーション'],
       answer: 1,
       explain: '同じトーンの「中で（in）」色相を変えるのがトーンイントーン。',
@@ -179,6 +185,7 @@ export const toneUnit: Unit = {
     },
     {
       q: 'トーンイントーンのうち、sf・d・ltg・g などの中間色でまとめた落ち着いた配色は？',
+      page: 4,
       choices: ['ビコロール配色', 'トーナル配色', 'トーンオントーン配色', '補色色相配色'],
       answer: 1,
       explain: '中間色のトーンでまとめた配色がトーナル配色。地味だが上品にまとまる。',
@@ -186,6 +193,7 @@ export const toneUnit: Unit = {
     },
     {
       q: '色相もトーンもほとんど同じで、1色に見えるほど差が小さい配色は？',
+      page: 4,
       choices: ['カマイユ配色', 'トーンオントーン配色', 'コントラスト配色', 'アクセントカラー'],
       answer: 0,
       explain: 'ほぼ同じ色どうしで、かすかな差を楽しむのがカマイユ配色。',
@@ -193,6 +201,7 @@ export const toneUnit: Unit = {
     },
     {
       q: 'ライト（lt）とダーク（dk）を組み合わせた配色は、トーンの関係でいうと？',
+      page: 3, lab: 'tone',
       colors: [chrom(6, 'lt'), chrom(6, 'dk')],
       choices: ['同一トーン配色', '類似トーン配色', '対照トーン配色', '補色色相配色'],
       answer: 2,
@@ -207,7 +216,7 @@ export const toneUnit: Unit = {
       id: 'tone-garland',
       title: '依頼① 商店街のガーランド',
       summary: '1枚だけ足りない旗の色を選ぶ',
-      type: 'pickTone',
+      type: 'garland',
       client: 'shop',
       ask: '商店街の旗飾り、1枚だけ色が抜けちゃってね。ほかの旗と「同じ調子」になる色を選んでくれないかい？',
       hint: '色相（赤・青…）は気にしなくていい。明るさと鮮やかさの「感じ」が同じ旗をさがそう。',
@@ -217,7 +226,7 @@ export const toneUnit: Unit = {
       id: 'tone-odd',
       title: '依頼② 浮いているクッション',
       summary: '1つだけトーンが違うものを見つける',
-      type: 'oddOne',
+      type: 'odd',
       client: 'cafe',
       ask: 'ソファのクッション、どれか1つが浮いてる気がするんです。どれだと思います？',
       hint: '色相ではなく「うすい・暗い・くすんだ」の感じで見比べよう。だんだん差が小さくなるよ。',
@@ -227,7 +236,7 @@ export const toneUnit: Unit = {
       id: 'tone-text',
       title: '依頼③ ショップカードの文字',
       summary: '背景に合う文字色を1つ選ぶ',
-      type: 'textColor',
+      type: 'text',
       client: 'school',
       ask: 'ショップカードを作りたいんです。背景の色と「同じ色の仲間」でまとめたいけど、文字はちゃんと読めるようにしたくて。',
       hint: '同じ色相のまま、明るさを大きく変えてみよう。それがトーンオントーン。',

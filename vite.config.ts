@@ -11,12 +11,12 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'いろどり工房',
-        short_name: 'いろどり工房',
-        description: '作って覚える配色の勉強アプリ',
+        name: 'コロル',
+        short_name: 'コロル',
+        description: '作って覚える、色と配色の勉強アプリ',
         lang: 'ja',
-        theme_color: '#f2f2f0',
-        background_color: '#f2f2f0',
+        theme_color: '#ffffff',
+        background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',
         icons: [

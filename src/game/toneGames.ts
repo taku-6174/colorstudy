@@ -24,7 +24,7 @@ export const READABLE_DL = 40
 export const UNREADABLE_DL = 20
 
 /** difficulty 0（やさしい）〜 ROUNDS-1（むずかしい）に応じて、まぎらわしいトーンを選ぶ */
-function distractorTones(base: ToneId, count: number, difficulty: number, rng: Rng): ToneId[] {
+export function distractorTones(base: ToneId, count: number, difficulty: number, rng: Rng): ToneId[] {
   const others = TONE_IDS.filter((t) => t !== base).sort((a, b) => toneDistance(base, b) - toneDistance(base, a))
   // others は「遠い順」。難しいほど後ろ（近いトーン）から選ぶ
   const span = others.length - count

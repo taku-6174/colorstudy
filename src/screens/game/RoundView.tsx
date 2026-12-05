@@ -1,0 +1,283 @@
+// 「1か所だけ選ぶ」型の問題の表示。単元の依頼・エンドレス・復習で共通に使う。
+import { useState } from 'react'
+import { label, notation, toCss, type PColor } from '../../color/pccs'
+import { ContrastDemo, Mark, markClass, SwMark, Talk, textOn, Verdict } from '../../components/ui'
+import { ROUND_INFO, toneLabel, type AnyRound } from '../../game/rounds'
+import { toneName } from '../../game/toneGames'
+
+export type RoundProps = { round: AnyRound; picked: number | null; onPick: (i: number, ok: boolean) => void }
+
+/** 問題の見出し（何をすればいいか） */
+export const roundPrompt = (r: AnyRound): string => {
+  switch (r.kind) {
+    case 'garland':
+      return '点線の旗に入る色はどれ？'
+    case 'odd':
+      return '1つだけトーンが違うクッションをタップしよう。'
+    case 'text':
+      return '文字の色を選んで「これにする」を押そう。'
+    case 'accent':
+      return '点線の丸に入れる差し色はどれ？'
+    case 'contrast':
+      return r.r.question
+    case 'toneName':
+      return 'この色のトーンはどれ？'
+  }
+}
+
+/** 復習リストに出す短い説明 */
+export const roundLabel = (r: AnyRound) => `${ROUND_INFO[r.kind].title}`
+
+export function RoundView({ round, picked, onPick }: RoundProps) {
+  switch (round.kind) {
+    case 'garland':
+      return <Garland round={round} picked={picked} onPick={onPick} />
+    case 'odd':
+      return <Odd round={round} picked={picked} onPick={onPick} />
+    case 'text':
+      return <TextColor key={JSON.stringify(round.r.bg)} round={round} picked={picked} onPick={onPick} />
+    case 'accent':
+      return <Accent round={round} picked={picked} onPick={onPick} />
+    case 'contrast':
+      return <Contrast round={round} picked={picked} onPick={onPick} />
+    case 'toneName':
+      return <ToneName round={round} picked={picked} onPick={onPick} />
+  }
+}
+
+type P<K extends AnyRound['kind']> = { round: Extract<AnyRound, { kind: K }>; picked: number | null; onPick: (i: number, ok: boolean) => void }
+
+function ColorOptions({ options, answer, picked, onPick }: { options: PColor[]; answer: number; picked: number | null; onPick: (i: number, ok: boolean) => void }) {
+  const answered = picked != null
+  return (
+    <div className="opts">
+      {options.map((o, i) => (
+        <button
+          key={i}
+          className={`sw ${markClass(answered, i, answer, picked)}`}
+          style={{ background: toCss(o) }}
+          disabled={answered}
+          onClick={() => onPick(i, i === answer)}
+          aria-label={answered ? label(o) : `選択肢${i + 1}`}
+        >
+          <SwMark answered={answered} i={i} answer={answer} picked={picked} />
+          {answered && <span style={{ color: textOn(o) }}>{notation(o)}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function GarlandArt({ flags, fill }: { flags: (PColor | null)[]; fill: PColor | null }) {
+  const w = 320
+  const step = w / flags.length
+  return (
+    <svg viewBox={`0 0 ${w} 150`} role="img" aria-label="旗飾り">
+      <rect width={w} height={150} fill="#f6f4ee" />
+      <path d={`M0 18 Q ${w / 2} 48 ${w} 18`} stroke="#6b5a44" strokeWidth="2" fill="none" />
+      {flags.map((f, i) => {
+        const x = i * step + 6
+        const y = 18 + Math.sin(((i + 0.5) / flags.length) * Math.PI) * 22
+        const c = f ?? fill
+        const pts = `${x},${y} ${x + step - 12},${y} ${x + (step - 12) / 2},${y + 90}`
+        return c ? <polygon key={i} points={pts} fill={toCss(c)} /> : <polygon key={i} points={pts} fill="none" stroke="#999" strokeDasharray="5 4" strokeWidth="2" />
+      })}
+    </svg>
+  )
+}
+
+function Garland({ round: { r }, picked, onPick }: P<'garland'>) {
+  const answered = picked != null
+  return (
+    <>
+      <div className="art">
+        <GarlandArt flags={r.flags} fill={answered ? r.options[picked] : null} />
+      </div>
+      <p className="q">点線の旗に入る色はどれ？</p>
+      <ColorOptions options={r.options} answer={r.answer} picked={picked} onPick={onPick} />
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">
+            ほかの旗はぜんぶ <b>{toneName(r.tone)}</b>。色相がばらばらでも、トーンがそろうとまとまって見える。これが<b>同一トーン配色</b>。
+          </Talk>
+        </>
+      )}
+    </>
+  )
+}
+
+function Odd({ round: { r }, picked, onPick }: P<'odd'>) {
+  const answered = picked != null
+  return (
+    <>
+      <p className="q">1つだけトーンが違うクッションをタップしよう。</p>
+      <div className="sofa">
+        <div className="cushions">
+          {r.items.map((c, i) => (
+            <button
+              key={i}
+              className={`cushion ${markClass(answered, i, r.answer, picked)}`}
+              style={{ background: toCss(c) }}
+              disabled={answered}
+              onClick={() => onPick(i, i === r.answer)}
+              aria-label={`クッション${i + 1}`}
+            >
+              <SwMark answered={answered} i={i} answer={r.answer} picked={picked} />
+              {answered && <span style={{ color: textOn(c) }}>{notation(c)}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="sofa-base" />
+      </div>
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">
+            ほかは <b>{toneName(r.tone)}</b> で、浮いていたのは <b>{toneName(r.oddTone)}</b>。トーンがそろっていれば、色相がいろいろでもまとまる（<b>トーンイントーン</b>の考え方）。
+          </Talk>
+        </>
+      )}
+    </>
+  )
+}
+
+function TextColor({ round: { r }, picked, onPick }: P<'text'>) {
+  const [preview, setPreview] = useState<number | null>(null)
+  const answered = picked != null
+  const shown = answered ? picked : preview
+  const textColor = shown != null ? r.options[shown].color : null
+  return (
+    <>
+      <div className="card-preview" style={{ background: toCss(r.bg) }}>
+        <div className="card-name" style={{ color: textColor ? toCss(textColor) : 'transparent', outline: textColor ? 'none' : '2px dashed #8888' }}>
+          Atelier Iro
+        </div>
+        <div className="card-sub" style={{ color: textColor ? toCss(textColor) : 'transparent' }}>
+          色えらびの小さなお店
+        </div>
+      </div>
+      <p className="sub small">背景：{label(r.bg)}</p>
+      {!answered && <p className="q">文字の色を選んで「これにする」を押そう。</p>}
+      <div className="opts">
+        {r.options.map((o, i) => (
+          <button
+            key={i}
+            className={`sw ${answered ? markClass(true, i, r.answer, picked) : preview === i ? 'pick' : ''}`}
+            style={{ background: toCss(r.bg), color: toCss(o.color) }}
+            disabled={answered}
+            onClick={() => setPreview(i)}
+            aria-label={`文字色 ${label(o.color)}`}
+          >
+            <SwMark answered={answered} i={i} answer={r.answer} picked={picked} />
+            <span className="aa">Aa</span>
+          </button>
+        ))}
+      </div>
+      {!answered && (
+        <button className="main go" disabled={preview == null} onClick={() => preview != null && onPick(preview, preview === r.answer)}>
+          これにする
+        </button>
+      )}
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">
+            {r.options[picked].reason}
+            {picked !== r.answer && (
+              <>
+                {' '}
+                正解は <b>{label(r.options[r.answer].color)}</b>。
+              </>
+            )}
+          </Talk>
+        </>
+      )}
+    </>
+  )
+}
+
+function Accent({ round: { r }, picked, onPick }: P<'accent'>) {
+  const answered = picked != null
+  const [bg, block, side, text] = r.base
+  const fill = answered ? toCss(r.options[picked].color) : 'none'
+  return (
+    <>
+      <div className="art">
+        <svg viewBox="0 0 300 200" role="img" aria-label="ポスター">
+          <rect width="300" height="200" fill={toCss(bg)} />
+          <rect x="20" y="20" width="160" height="160" fill={toCss(block)} />
+          <rect x="196" y="20" width="84" height="74" fill={toCss(side)} />
+          <circle cx="238" cy="140" r="30" fill={fill} stroke={answered ? 'none' : '#777'} strokeWidth="2" strokeDasharray="6 5" />
+          <text x="34" y="64" fontSize="22" fontWeight="800" fill={toCss(text)}>
+            SUMMER
+          </text>
+          <text x="34" y="90" fontSize="22" fontWeight="800" fill={toCss(text)}>
+            LIVE
+          </text>
+        </svg>
+      </div>
+      <p className="q">点線の丸に入れる差し色はどれ？</p>
+      <ColorOptions options={r.options.map((o) => o.color)} answer={r.answer} picked={picked} onPick={onPick} />
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">
+            {r.options[picked].reason}
+            {picked !== r.answer && <> {r.options[r.answer].reason}</>}
+          </Talk>
+        </>
+      )}
+    </>
+  )
+}
+
+function Contrast({ round: { r }, picked, onPick }: P<'contrast'>) {
+  const answered = picked != null
+  return (
+    <>
+      <ContrastDemo key={JSON.stringify(r.bg)} bg={r.bg} center={r.center} caption={answered ? '「背景を消す」で同じ色か確かめよう' : undefined} />
+      <p className="q">{r.question}</p>
+      <div className="choices">
+        {r.choices.map((c, i) => (
+          <button key={c} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+            <span>{c}</span>
+            <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
+          </button>
+        ))}
+      </div>
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">{r.explain}</Talk>
+        </>
+      )}
+    </>
+  )
+}
+
+function ToneName({ round: { r }, picked, onPick }: P<'toneName'>) {
+  const answered = picked != null
+  return (
+    <>
+      <div className="big-sw" style={{ background: toCss(r.color) }} />
+      <p className="q">この色のトーンはどれ？</p>
+      <div className="choices">
+        {r.choices.map((t, i) => (
+          <button key={t} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+            <span>{toneLabel(t)}</span>
+            <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
+          </button>
+        ))}
+      </div>
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">
+            この色は <b>{label(r.color)}</b>。色は画面用の近似なので、トーン図の位置と合わせて覚えよう。
+          </Talk>
+        </>
+      )}
+    </>
+  )
+}

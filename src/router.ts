@@ -2,33 +2,89 @@
 // スマホの「戻る」ボタンがそのまま使える。
 import { useEffect, useState } from 'react'
 
+export type Tab = 'learn' | 'practice' | 'zukan' | 'notes' | 'settings'
+export type NotesTab = 'terms' | 'review' | 'palette'
+export type LabId = 'hue' | 'tone' | 'mix' | 'light' | 'munsell' | 'cvd'
+
 export type Route =
-  | { name: 'home' }
+  | { name: 'learn' }
+  | { name: 'chapter'; grade: 3 | 2; ch: number }
   | { name: 'unit'; unit: string }
   | { name: 'lesson'; unit: string; page: number }
   | { name: 'quiz'; unit: string }
   | { name: 'game'; unit: string; stage: string }
-  | { name: 'notes' }
+  | { name: 'practice' }
+  | { name: 'theme'; theme: string }
+  | { name: 'endless'; theme: string; kind?: string; level: number }
+  | { name: 'hex' }
+  | { name: 'labs' }
+  | { name: 'lab'; lab: LabId; arg?: string }
+  | { name: 'zukan' }
+  | { name: 'zukanQuiz'; grade: 3 | 2 }
+  | { name: 'pick' }
+  | { name: 'code'; hex?: string }
+  | { name: 'notes'; tab: NotesTab }
+  | { name: 'reviewPlay' }
+  | { name: 'settings' }
+  | { name: 'terms'; tab: 'terms' | 'privacy' | 'color' }
+  | { name: 'account' }
+  | { name: 'shop' }
+  | { name: 'exam'; grade: 3 | 2 }
+
+const LABS: LabId[] = ['hue', 'tone', 'mix', 'light', 'munsell', 'cvd']
+const grade = (s?: string): 3 | 2 => (s === '2' ? 2 : 3)
 
 export function parse(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
-  if (parts[0] === 'notes') return { name: 'notes' }
-  if (parts[0] === 'u' && parts[1]) {
-    const unit = parts[1]
-    if (parts[2] === 'lesson') return { name: 'lesson', unit, page: Math.max(0, Number(parts[3]) || 0) }
-    if (parts[2] === 'quiz') return { name: 'quiz', unit }
-    if (parts[2] === 'game' && parts[3]) return { name: 'game', unit, stage: parts[3] }
-    return { name: 'unit', unit }
+  const p = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent)
+  switch (p[0]) {
+    case 'c':
+      return { name: 'chapter', grade: grade(p[1]), ch: Math.max(1, Number(p[2]) || 1) }
+    case 'u':
+      if (!p[1]) break
+      if (p[2] === 'lesson') return { name: 'lesson', unit: p[1], page: Math.max(0, Number(p[3]) || 0) }
+      if (p[2] === 'quiz') return { name: 'quiz', unit: p[1] }
+      if (p[2] === 'game' && p[3]) return { name: 'game', unit: p[1], stage: p[3] }
+      return { name: 'unit', unit: p[1] }
+    case 'practice':
+      return p[1] ? { name: 'theme', theme: p[1] } : { name: 'practice' }
+    case 'endless':
+      return { name: 'endless', theme: p[1] ?? 'design', kind: p[2] && p[2] !== 'mix' ? p[2] : undefined, level: Math.min(2, Math.max(0, Number(p[3] ?? 1) || 0)) }
+    case 'hex':
+      return { name: 'hex' }
+    case 'labs':
+      return { name: 'labs' }
+    case 'lab':
+      return LABS.includes(p[1] as LabId) ? { name: 'lab', lab: p[1] as LabId, arg: p[2] } : { name: 'labs' }
+    case 'zukan':
+      return p[1] === 'quiz' ? { name: 'zukanQuiz', grade: grade(p[2]) } : { name: 'zukan' }
+    case 'pick':
+      return { name: 'pick' }
+    case 'code':
+      return { name: 'code', hex: p[1] }
+    case 'notes':
+      return { name: 'notes', tab: p[1] === 'review' || p[1] === 'palette' ? p[1] : 'terms' }
+    case 'review':
+      return { name: 'reviewPlay' }
+    case 'settings':
+      return { name: 'settings' }
+    case 'terms':
+      return { name: 'terms', tab: p[1] === 'privacy' || p[1] === 'color' ? p[1] : 'terms' }
+    case 'account':
+      return { name: 'account' }
+    case 'shop':
+      return { name: 'shop' }
+    case 'exam':
+      return { name: 'exam', grade: grade(p[1]) }
   }
-  return { name: 'home' }
+  return { name: 'learn' }
 }
 
 export function href(r: Route): string {
   switch (r.name) {
-    case 'home':
+    case 'learn':
       return '#/'
-    case 'notes':
-      return '#/notes'
+    case 'chapter':
+      return `#/c/${r.grade}/${r.ch}`
     case 'unit':
       return `#/u/${r.unit}`
     case 'lesson':
@@ -37,8 +93,73 @@ export function href(r: Route): string {
       return `#/u/${r.unit}/quiz`
     case 'game':
       return `#/u/${r.unit}/game/${r.stage}`
+    case 'practice':
+      return '#/practice'
+    case 'theme':
+      return `#/practice/${r.theme}`
+    case 'endless':
+      return `#/endless/${r.theme}/${r.kind ?? 'mix'}/${r.level}`
+    case 'hex':
+      return '#/hex'
+    case 'labs':
+      return '#/labs'
+    case 'lab':
+      return `#/lab/${r.lab}${r.arg ? `/${encodeURIComponent(r.arg)}` : ''}`
+    case 'zukan':
+      return '#/zukan'
+    case 'zukanQuiz':
+      return `#/zukan/quiz/${r.grade}`
+    case 'pick':
+      return '#/pick'
+    case 'code':
+      return `#/code${r.hex ? `/${r.hex.replace('#', '')}` : ''}`
+    case 'notes':
+      return r.tab === 'terms' ? '#/notes' : `#/notes/${r.tab}`
+    case 'reviewPlay':
+      return '#/review'
+    case 'settings':
+      return '#/settings'
+    case 'terms':
+      return `#/terms/${r.tab}`
+    case 'account':
+      return '#/account'
+    case 'shop':
+      return '#/shop'
+    case 'exam':
+      return `#/exam/${r.grade}`
   }
 }
+
+/** 下のタブのどれに属する画面か */
+export function tabOf(r: Route): Tab {
+  switch (r.name) {
+    case 'practice':
+    case 'theme':
+    case 'endless':
+    case 'hex':
+    case 'labs':
+    case 'lab':
+      return 'practice'
+    case 'zukan':
+    case 'zukanQuiz':
+    case 'pick':
+    case 'code':
+      return 'zukan'
+    case 'notes':
+    case 'reviewPlay':
+      return 'notes'
+    case 'settings':
+    case 'terms':
+    case 'account':
+      return 'settings'
+    default:
+      return 'learn'
+  }
+}
+
+/** 下のタブを出す画面（各タブのいちばん上の画面だけ） */
+export const showsTabBar = (r: Route) =>
+  r.name === 'learn' || r.name === 'practice' || r.name === 'zukan' || r.name === 'notes' || r.name === 'settings'
 
 export const navigate = (r: Route) => {
   location.hash = href(r)

@@ -33,26 +33,17 @@ export function UnitPage({ unit }: { unit: Unit }) {
         {unit.grade}級{w ? ` ・ ${w.ch.title}` : ''} ― {unit.summary}
       </p>
       <SameAs3 unit={unit} />
-      <Talk who="towa">解説をざっと読んで、確認テストで手ごたえを見て、それから依頼に挑戦しよう。順番は自由だよ。</Talk>
+      <Talk who="towa">解説を読んで、確認テストで手ごたえを見て、それから依頼に挑戦しよう。順番は自由だよ。</Talk>
 
       <h3>1. 解説</h3>
       <a className="stage" href={href({ name: 'lesson', unit: unit.id, page: 0 })}>
         <span className="num">本</span>
         <span className="t">
-          <span className="n">基本の解説</span>
+          <span className="n">解説</span>
           <br />
-          <span className="sub small">{unit.lesson.length}ページ ・ 無料</span>
+          <span className="sub small">{unit.lesson.length}ページ</span>
         </span>
         <span className="badge">{p.lessonDone[unit.id] ? '読んだ' : ''}</span>
-      </a>
-      <a className="stage lock" href={href({ name: 'shop' })}>
-        <span className="num">鍵</span>
-        <span className="t">
-          <span className="n">詳しい解説</span>
-          <br />
-          <span className="sub small">検定に出る細かい所 ・ {pack}</span>
-        </span>
-        <span className="badge">有料</span>
       </a>
 
       <h3>2. 確認テスト</h3>

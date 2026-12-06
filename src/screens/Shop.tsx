@@ -3,8 +3,8 @@ import { href } from '../router'
 import { useSettings } from '../state/progress'
 
 const PACKS: { id: string; grade: 3 | 2; items: string[] }[] = [
-  { id: 'grade3', grade: 3, items: ['詳しい解説（全単元）', '追加の確認テスト', '模擬試験 3回分と分野別の練習'] },
-  { id: 'grade2', grade: 2, items: ['2級の単元の詳しい解説', '追加の確認テスト', '模擬試験 3回分と分野別の練習'] },
+  { id: 'grade3', grade: 3, items: ['追加の確認テスト', '模擬試験 3回分と分野別の練習'] },
+  { id: 'grade2', grade: 2, items: ['追加の確認テスト', '模擬試験 3回分と分野別の練習'] },
 ]
 
 /** 検定パックの購入（今は仮。アプリ版でストアの課金につなぐ） */
@@ -14,7 +14,7 @@ export function Shop() {
   return (
     <>
       <TopBar title="検定パック" back={{ name: 'learn' }} />
-      <p className="sub">ゲームと基本の解説は無料。検定対策だけ、級ごとに買い切り。月額はかかりません。</p>
+      <p className="sub">ゲームと解説は無料。検定対策だけ、級ごとに買い切り。月額はかかりません。</p>
       {PACKS.map((p) => (
         <div key={p.id} className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

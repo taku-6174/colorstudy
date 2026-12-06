@@ -13,7 +13,6 @@ export function UnitPage({ unit }: { unit: Unit }) {
   const w = whereIs(unit.id)
   const pickGames = unit.games.filter((g) => g.type !== 'freeDesign')
   const fullGames = unit.games.filter((g) => g.type === 'freeDesign')
-  const pack = `${unit.grade}級パック`
   let n = 0
   const game = (g: Unit['games'][number]) => (
     <a key={g.id} className="stage" href={href({ name: 'game', unit: unit.id, stage: g.id })}>
@@ -55,15 +54,6 @@ export function UnitPage({ unit }: { unit: Unit }) {
           <span className="sub small">{total}問</span>
         </span>
         <span className="badge">{best != null ? `最高 ${best}/${total}` : 'まだ'}</span>
-      </a>
-      <a className="stage lock" href={href({ name: 'shop' })}>
-        <span className="num">鍵</span>
-        <span className="t">
-          <span className="n">追加の確認テスト</span>
-          <br />
-          <span className="sub small">{pack}</span>
-        </span>
-        <span className="badge">有料</span>
       </a>
 
       {pickGames.length > 0 && <h3>3. 依頼（1か所だけ選ぶ）</h3>}

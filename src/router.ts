@@ -30,6 +30,8 @@ export type Route =
   | { name: 'account' }
   | { name: 'shop' }
   | { name: 'exam'; grade: 3 | 2 }
+  | { name: 'examRun'; grade: 3 | 2 }
+  | { name: 'field'; grade: 3 | 2; ch: number }
 
 const LABS: LabId[] = ['hue', 'tone', 'mix', 'light', 'munsell', 'cvd']
 const grade = (s?: string): 3 | 2 => (s === '2' ? 2 : 3)
@@ -74,6 +76,8 @@ export function parse(hash: string): Route {
     case 'shop':
       return { name: 'shop' }
     case 'exam':
+      if (p[2] === 'run') return { name: 'examRun', grade: grade(p[1]) }
+      if (p[2] === 'field') return { name: 'field', grade: grade(p[1]), ch: Math.max(1, Number(p[3]) || 1) }
       return { name: 'exam', grade: grade(p[1]) }
   }
   return { name: 'learn' }
@@ -127,6 +131,10 @@ export function href(r: Route): string {
       return '#/shop'
     case 'exam':
       return `#/exam/${r.grade}`
+    case 'examRun':
+      return `#/exam/${r.grade}/run`
+    case 'field':
+      return `#/exam/${r.grade}/field/${r.ch}`
   }
 }
 

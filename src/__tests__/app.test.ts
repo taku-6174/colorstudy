@@ -6,6 +6,7 @@ import { chrom, toRgb } from '../color/pccs'
 import { COLOR_NAMES, similarNames } from '../content/colorNames'
 import { GRADES, UNITS, findUnit } from '../content'
 import { doneIn3, partRate } from '../content/progressCalc'
+import { allocate, chapterPool, EXAM_SIZE, makeExam, makeField } from '../game/exam'
 import { makePickRound, nearColor, PICK_DE } from '../game/hex'
 import { seeded } from '../game/random'
 import { makeRound, ROUND_INFO, type RoundKind } from '../game/rounds'
@@ -177,6 +178,8 @@ describe('画面の切りかえ', () => {
       { name: 'lab', lab: 'cvd', arg: 'aabbcc,112233' },
       { name: 'notes', tab: 'review' },
       { name: 'zukanQuiz', grade: 2 },
+      { name: 'examRun', grade: 2 },
+      { name: 'field', grade: 3, ch: 4 },
       { name: 'code', hex: '3a7fb8' },
       { name: 'terms', tab: 'privacy' },
     ]
@@ -200,3 +203,35 @@ describe('復習', () => {
     expect(Object.keys(progress.get().review)).toHaveLength(0)
   })
 })
+
+describe('模擬試験', () => {
+  it('配分の合計がちょうど指定数になる', () => {
+    expect(allocate(50, [3, 1, 1]).reduce((a, b) => a + b, 0)).toBe(50)
+    expect(allocate(7, [0, 0])).toEqual([0, 0])
+  })
+  it('3級・2級とも50問で、問題の重複がなく、正解が選択肢の中にある', () => {
+    for (const g of [3, 2] as const)
+      for (let seed = 1; seed < 6; seed++) {
+        const ex = makeExam(g, seed)
+        expect(ex).toHaveLength(EXAM_SIZE)
+        expect(new Set(ex.map((x) => `${x.unit}:${x.q}`)).size).toBe(ex.length)
+        for (const x of ex) {
+          expect(x.item.choices[x.item.answer]).toBeDefined()
+          expect(x.item.choices[x.item.answer]).toBe(findUnitQuizAnswer(x.unit, x.q))
+        }
+      }
+  })
+  it('2級の模擬試験は「3級の範囲」から約2割', () => {
+    const ex = makeExam(2, 3)
+    expect(ex.filter((x) => x.ch === 12)).toHaveLength(10)
+  })
+  it('分野別は1つの単元から10問', () => {
+    const f = makeField(3, 2, 5)
+    expect(f).toHaveLength(Math.min(10, chapterPool(3, 2).length))
+    expect(f.every((x) => x.ch === 2)).toBe(true)
+  })
+})
+function findUnitQuizAnswer(unit: string, q: number) {
+  const u = UNITS.find((x) => x.id === unit)!
+  return u.quiz[q].choices[u.quiz[q].answer]
+}

@@ -14,7 +14,8 @@ import { Practice, ThemePage } from './screens/Practice'
 import { Quiz } from './screens/Quiz'
 import { ReviewPlay } from './screens/ReviewPlay'
 import { Account, Settings, Terms } from './screens/Settings'
-import { Exam, Shop } from './screens/Shop'
+import { Exam, ExamRun, FieldRun } from './screens/Exam'
+import { Shop } from './screens/Shop'
 import { Consent, Title } from './screens/Title'
 import { CodeLook, PickPhoto } from './screens/Tools'
 import { UnitPage } from './screens/UnitPage'
@@ -60,6 +61,10 @@ function Screen({ r }: { r: Route }) {
       return <Shop />
     case 'exam':
       return <Exam grade={r.grade} />
+    case 'examRun':
+      return <ExamRun key={r.grade} grade={r.grade} />
+    case 'field':
+      return <FieldRun key={`${r.grade}-${r.ch}`} grade={r.grade} ch={r.ch} />
   }
   const unit = findUnit(r.unit)
   if (!unit) return <Learn />

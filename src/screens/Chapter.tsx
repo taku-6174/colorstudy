@@ -49,7 +49,7 @@ export function ChapterPage({ grade, ch }: { grade: 3 | 2; ch: number }) {
           )
         })}
       </div>
-      <p className="fine">パートの名前は仮です。中身は少しずつ追加します。</p>
+      {chapter.parts.some((x) => !x.unit) && <p className="fine">準備中のパートは、中身を少しずつ追加します。</p>}
     </>
   )
 }

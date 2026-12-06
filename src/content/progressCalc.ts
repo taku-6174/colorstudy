@@ -8,7 +8,8 @@ export const quizTotal = (u: Unit) => u.quiz.length + (u.quizExtra?.().length ??
 export function unitRate(u: Unit, p: Progress): number {
   const lesson = p.lessonDone[u.id] ? 1 : 0
   const quiz = Math.min(1, (p.quizBest[u.id] ?? 0) / Math.max(1, quizTotal(u)))
-  const games = u.games.length ? u.games.reduce((s, g) => s + (p.stars[g.id] ?? 0), 0) / (u.games.length * 3) : 1
+  if (!u.games.length) return (lesson + quiz) / 2
+  const games = u.games.reduce((s, g) => s + (p.stars[g.id] ?? 0), 0) / (u.games.length * 3)
   return (lesson + quiz + games) / 3
 }
 

@@ -4,6 +4,10 @@ import { seeingUnit } from './units/seeing'
 import { eyeUnit } from './units/eye'
 import { lightingUnit } from './units/lighting'
 import { mixingUnit } from './units/mixing'
+import { psychUnit } from './units/psych'
+import { harmonyBasicsUnit, hueSchemeUnit, hueToneUnit, techniquesUnit } from './units/harmony'
+import { imageUnit } from './units/image'
+import { fashionUnit, interiorUnit, interiorCoordUnit, interiorPsychUnit, colorNamesUnit } from './units/living'
 import { attributesUnit } from './units/attributes'
 import { contrastUnit } from './units/contrast'
 import { pccsUnit } from './units/pccs'
@@ -20,12 +24,12 @@ function asGrade2(u: Unit): Unit {
 const attributes2 = asGrade2(attributesUnit)
 const pccs2 = asGrade2(pccsUnit)
 
-export const UNITS: Unit[] = [rolesUnit, seeingUnit, eyeUnit, lightingUnit, mixingUnit, attributesUnit, pccsUnit, toneUnit, contrastUnit, attributes2, pccs2]
+export const UNITS: Unit[] = [rolesUnit, seeingUnit, eyeUnit, lightingUnit, mixingUnit, psychUnit, harmonyBasicsUnit, hueSchemeUnit, hueToneUnit, techniquesUnit, imageUnit, fashionUnit, interiorUnit, interiorCoordUnit, interiorPsychUnit, colorNamesUnit, attributesUnit, pccsUnit, toneUnit, contrastUnit, attributes2, pccs2]
 export const findUnit = (id: string) => UNITS.find((u) => u.id === id)
 
 /**
  * 単元（章）の中のパート。unit があれば中身あり、なければ「準備中」。
- * パートの名前は仮。たくとさんの参考書の節に合わせて差し替える。【未決: 節の名前】
+ * 2級のパート名は仮（2級の公式目次が届いたら差し替える）。
  */
 export type PartRef = {
   title: string
@@ -65,7 +69,7 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
       no: 4,
       title: '色彩心理',
       parts: [
-        { title: '色の心理効果', sub: '基本的な印象への効果・色の連想と象徴' },
+        { title: '色の心理効果', sub: '基本的な印象への効果・色の連想と象徴', unit: 'psych' },
         { title: '色の視覚効果', sub: '補色残像・色の対比・色の同化・面積効果・主観色', unit: 'contrast' },
       ],
     },
@@ -73,14 +77,14 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
       no: 5,
       title: '色彩調和',
       parts: [
-        { title: '配色の基本的な考え方', sub: '' },
-        { title: '色相を手がかりにした配色', sub: '考え方・色相に共通性がある配色・色相にやや違いがある配色・色相に対照性がある配色' },
+        { title: '配色の基本的な考え方', sub: '共通性と対照性・色相とトーン', unit: 'harmonyBasics' },
+        { title: '色相を手がかりにした配色', sub: '考え方・色相に共通性がある配色・色相にやや違いがある配色・色相に対照性がある配色', unit: 'hueScheme' },
         { title: 'トーンを手がかりにした配色', sub: '考え方・トーン共通の配色・トーン対照の配色', unit: 'tone' },
-        { title: '色相とトーンを組みあわせた配色', sub: 'まとまりの感じられる配色・変化の感じられる配色' },
-        { title: '配色の基本的な技法', sub: 'アクセントカラー・セパレーション・グラデーション' },
+        { title: '色相とトーンを組みあわせた配色', sub: 'まとまりの感じられる配色・変化の感じられる配色', unit: 'hueTone' },
+        { title: '配色の基本的な技法', sub: 'アクセントカラー・セパレーション・グラデーション', unit: 'techniques' },
       ],
     },
-    { no: 6, title: '配色イメージ', parts: [{ title: '配色イメージ', sub: '色の三属性と配色イメージ' }] },
+    { no: 6, title: '配色イメージ', parts: [{ title: '配色イメージ', sub: '色の三属性と配色イメージ', unit: 'image' }] },
     {
       no: 7,
       title: 'ファッション',
@@ -88,6 +92,7 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
         {
           title: 'ファッションと色彩',
           sub: 'コーディネートにおける色彩・注意点・基本的なカラーコーディネート・トップとボトムの配色効果・色相/トーン/色相とトーンを主体としたコーディネート',
+          unit: 'fashion',
         },
       ],
     },
@@ -95,12 +100,12 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
       no: 8,
       title: 'インテリア',
       parts: [
-        { title: 'インテリアと色彩', sub: 'インテリアとは・インテリアデザイン' },
-        { title: 'インテリアのカラーコーディネーション', sub: 'インテリアに使われる色・インテリアの配色形式・配色とイメージ' },
-        { title: 'インテリアにおける色の心理効果', sub: '色の心理効果・色の視覚効果' },
+        { title: 'インテリアと色彩', sub: 'インテリアとは・インテリアデザイン', unit: 'interior' },
+        { title: 'インテリアのカラーコーディネーション', sub: 'インテリアに使われる色・インテリアの配色形式・配色とイメージ', unit: 'interiorCoord' },
+        { title: 'インテリアにおける色の心理効果', sub: '色の心理効果・色の視覚効果', unit: 'interiorPsych' },
       ],
     },
-    { no: 9, title: '慣用色名', parts: [{ title: '慣用色名（JISの慣用色名より）', sub: '和色名・外来色名' }] },
+    { no: 9, title: '慣用色名', parts: [{ title: '慣用色名（JISの慣用色名より）', sub: '和色名・外来色名', unit: 'colorNames' }] },
   ],
   2: [
     {

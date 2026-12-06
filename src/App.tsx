@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { findUnit } from './content'
 import { showsTabBar, useRoute, type Route } from './router'
-import { progress } from './state/progress'
+import { progress, settings } from './state/progress'
 import { ChapterPage } from './screens/Chapter'
 import { Endless } from './screens/Endless'
 import { Game } from './screens/Game'
@@ -78,6 +78,19 @@ function Screen({ r }: { r: Route }) {
 }
 
 const SEEN = 'colorstudy-title-seen'
+
+// お試し版（VITE_DEMO_START=1 でビルド）は、開くたびにタイトル → 同意 → 3択 から始める。
+// 進み具合は消さない。
+const DEMO_START = import.meta.env.VITE_DEMO_START === '1'
+if (DEMO_START) {
+  settings.update({ agreedTerms: 0 })
+  try {
+    sessionStorage.removeItem(SEEN)
+  } catch {
+    /* 使えなくても進める */
+  }
+  if (location.hash && location.hash !== '#/') history.replaceState(null, '', location.pathname + location.search)
+}
 
 export default function App() {
   const r = useRoute()

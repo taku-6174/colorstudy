@@ -252,3 +252,15 @@ input[type=range] { width: 100%; accent-color: var(--ink); }
 .slider-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ノートの用語: 単元ごとに開け閉め */
+details.fold { border-top: 1px solid var(--line); }
+details.fold:last-of-type { border-bottom: 1px solid var(--line); }
+details.fold > summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 2px; cursor: pointer; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary .num { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; font-size: 13px; color: var(--sub); flex: none; }
+details.fold > summary .t { flex: 1; font-size: 16px; }
+details.fold > summary::after { content: '＋'; color: var(--sub); font-size: 16px; }
+details.fold[open] > summary::after { content: '－'; }
+details.fold > section { padding-bottom: 8px; }
+details.fold h4 { margin: 10px 0 6px; font-size: 14px; color: var(--sub); }

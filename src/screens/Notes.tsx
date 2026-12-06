@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Confirm, MiniSw, Review, Seg, TabBar, TopBar } from '../components/ui'
-import { UNITS } from '../content'
+import { findUnit, GRADES, UNITS, type Chapter } from '../content'
+import type { Unit } from '../content/types'
 import { href, replaceRoute, type NotesTab } from '../router'
-import { GRADUATE, progress, useProgress, type ReviewItem } from '../state/progress'
+import { GRADUATE, progress, useProgress, useSettings, type ReviewItem } from '../state/progress'
 
 /** ノート: 用語・復習・配色 の3つを切りかえる */
 export function Notes({ tab }: { tab: NotesTab }) {
@@ -30,51 +31,90 @@ export function Notes({ tab }: { tab: NotesTab }) {
 
 function Terms() {
   const p = useProgress()
+  const st = useSettings()
   const [q, setQ] = useState('')
-  const total = UNITS.reduce((s, u) => s + Object.keys(u.terms).length, 0)
-  const got = Object.keys(p.notes).length
+  const [grade, setGrade] = useState<3 | 2>(st.grade === 2 ? 2 : 3)
+  // 2級の「3級の範囲（おさらい）」は3級と同じ用語なので、ここでは出さない
+  const chapters = GRADES[grade].filter((ch) => !ch.parts.every((x) => x.same3))
+  const unitsOf = (ch: Chapter) => ch.parts.map((x) => (x.unit ? findUnit(x.unit) : undefined)).filter((u): u is Unit => !!u)
+  const all = chapters.flatMap(unitsOf)
+  const total = all.reduce((s, u) => s + Object.keys(u.terms).length, 0)
+  const got = all.reduce((s, u) => s + Object.keys(u.terms).filter((id) => p.notes[`${u.id}:${id}`]).length, 0)
+  const match = (u: Unit, id: string) => !q || (!!p.notes[`${u.id}:${id}`] && (u.terms[id].title + u.terms[id].body).includes(q))
   return (
     <>
+      <Seg
+        label="級"
+        value={grade}
+        onPick={(g) => setGrade(g as 3 | 2)}
+        items={[
+          [3, '3級'],
+          [2, '2級'],
+        ]}
+      />
       <input type="search" placeholder="用語をさがす" value={q} onChange={(e) => setQ(e.target.value)} aria-label="用語をさがす" />
       <p className="sub small">
-        集めた用語 {got} / {total}
+        {grade}級で集めた用語 {got} / {total} ・ 単元を押すと開きます
       </p>
-      {UNITS.map((u) => {
-        const ids = Object.keys(u.terms).filter((id) => !q || (p.notes[`${u.id}:${id}`] && (u.terms[id].title + u.terms[id].body).includes(q)))
-        if (!ids.length) return null
-        // 用語がどの解説ページに出てくるか（太字で書かれている最初のページ）
-        const pageOf = (title: string) => {
-          const key = title.split(/[・（]/)[0]
-          const i = u.lesson.findIndex((lp) => lp.blocks.some((b) => 'text' in b && typeof b.text === 'string' && b.text.includes(`**${key}`)))
-          return i < 0 ? 0 : i
-        }
+      {chapters.map((ch) => {
+        const units = unitsOf(ch)
+        const n = units.reduce((s, u) => s + Object.keys(u.terms).length, 0)
+        if (!n) return null
+        const have = units.reduce((s, u) => s + Object.keys(u.terms).filter((id) => p.notes[`${u.id}:${id}`]).length, 0)
+        const hits = units.reduce((s, u) => s + Object.keys(u.terms).filter((id) => match(u, id)).length, 0)
+        if (q && !hits) return null
         return (
-          <section key={u.id}>
-            <h3>{u.title}</h3>
-            {ids.map((id) => {
-              const t = u.terms[id]
-              return p.notes[`${u.id}:${id}`] ? (
-                <div key={id} className="note">
-                  <b>{t.title}</b>
-                  <span className="small">{t.body}</span>
-                  <Review note={t.review} />
-                  <div style={{ marginTop: 4 }}>
-                    <a className="tag" href={href({ name: 'lesson', unit: u.id, page: pageOf(t.title) })}>
-                      解説で読む →
-                    </a>
-                  </div>
-                </div>
-              ) : (
-                <div key={id} className="note lock">
-                  <b>？？？</b>
-                  <span className="small">「{u.title}」の確認テストや依頼で見つかる</span>
-                </div>
-              )
-            })}
-          </section>
+          <details key={`${grade}-${ch.no}-${q ? 'q' : ''}`} className="fold" open={!!q}>
+            <summary>
+              <span className="num">{ch.no}</span>
+              <span className="t">{ch.title}</span>
+              <span className="sub small">
+                {have} / {n}
+              </span>
+            </summary>
+            {units.map((u) => (
+              <UnitTerms key={u.id} u={u} ids={Object.keys(u.terms).filter((id) => match(u, id))} showTitle={units.length > 1} />
+            ))}
+          </details>
         )
       })}
     </>
+  )
+}
+
+function UnitTerms({ u, ids, showTitle }: { u: Unit; ids: string[]; showTitle: boolean }) {
+  const p = useProgress()
+  if (!ids.length) return null
+  // 用語がどの解説ページに出てくるか（太字で書かれている最初のページ）
+  const pageOf = (title: string) => {
+    const key = title.split(/[・（]/)[0]
+    const i = u.lesson.findIndex((lp) => lp.blocks.some((b) => 'text' in b && typeof b.text === 'string' && b.text.includes(`**${key}`)))
+    return i < 0 ? 0 : i
+  }
+  return (
+    <section>
+      {showTitle && <h4>{u.title}</h4>}
+      {ids.map((id) => {
+        const t = u.terms[id]
+        return p.notes[`${u.id}:${id}`] ? (
+          <div key={id} className="note">
+            <b>{t.title}</b>
+            <span className="small">{t.body}</span>
+            <Review note={t.review} />
+            <div style={{ marginTop: 4 }}>
+              <a className="tag" href={href({ name: 'lesson', unit: u.id, page: pageOf(t.title) })}>
+                解説で読む →
+              </a>
+            </div>
+          </div>
+        ) : (
+          <div key={id} className="note lock">
+            <b>？？？</b>
+            <span className="small">「{u.title}」の確認テストや依頼で見つかる</span>
+          </div>
+        )
+      })}
+    </section>
   )
 }
 

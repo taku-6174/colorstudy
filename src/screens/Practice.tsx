@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { chrom, toCss } from '../color/pccs'
-import { MiniSw, Seg, TabBar, TopBar } from '../components/ui'
+import { Seg, TabBar, TopBar } from '../components/ui'
 import { ROUND_INFO, type RoundKind, type Theme } from '../game/rounds'
 import { href } from '../router'
 import { useProgress } from '../state/progress'
@@ -19,24 +18,25 @@ export const LEVELS: [number, string][] = [
 export function Practice() {
   const p = useProgress()
   const best = (k: string) => (p.best[k] ? `最高 ${p.best[k]}${k === 'hex' ? '点' : '問'}` : '')
-  const card = (to: string, title: string, sub: string, colors: string[], rec: string) => (
-    <a className="card" href={to} style={{ padding: '16px 18px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <b style={{ fontSize: 17 }}>{title}</b>
-        <span className="sub small">{rec}</span>
-      </div>
-      <span className="sub small">{sub}</span>
-      <MiniSw colors={colors} />
+  const item = (no: number, to: string, title: string, sub: string, rec: string) => (
+    <a className="stage" href={to}>
+      <span className="num">{no}</span>
+      <span className="t">
+        <span className="n">{title}</span>
+        <br />
+        <span className="sub small">{sub}</span>
+      </span>
+      <span className="badge">{rec}</span>
     </a>
   )
   return (
     <>
       <TopBar title="実践" />
       <p className="sub">検定を受けない人も。ゲーム感覚で、色と配色を手で覚える。</p>
-      {card(href({ name: 'theme', theme: 'design' }), THEMES.design.title, THEMES.design.sub, [toCss(chrom(12, 'dk')), toCss(chrom(12, 'ltg')), toCss(chrom(12, 'p')), toCss(chrom(8, 'v'))], best('endless:design:mix'))}
-      {card(href({ name: 'theme', theme: 'eye' }), THEMES.eye.title, THEMES.eye.sub, [2, 8, 14, 20].map((h, i) => toCss(chrom(h, i === 2 ? 'd' : 'sf'))), best('endless:eye:mix'))}
-      {card(href({ name: 'labs' }), 'ラボ', '色相環・トーン図・混色・照明・マンセル・見え方', [2, 8, 14, 20].map((h) => toCss(chrom(h, 'v'))), '')}
-      {card(href({ name: 'hex' }), '色あて（難易度MAX）', 'カラーコード・RGB・CMYK', ['#3a7fb8', '#c0504d', '#9bbb59', '#f2c314'], best('hex'))}
+      {item(1, href({ name: 'theme', theme: 'design' }), THEMES.design.title, THEMES.design.sub, best('endless:design:mix'))}
+      {item(2, href({ name: 'theme', theme: 'eye' }), THEMES.eye.title, THEMES.eye.sub, best('endless:eye:mix'))}
+      {item(3, href({ name: 'labs' }), 'ラボ', '色相環・トーン図・混色・照明・マンセル・見え方', '')}
+      {item(4, href({ name: 'hex' }), '色あて（難易度MAX）', 'カラーコード・RGB・CMYK', best('hex'))}
       <TabBar on="practice" />
     </>
   )

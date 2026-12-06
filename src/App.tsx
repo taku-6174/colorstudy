@@ -41,7 +41,7 @@ function Screen({ r }: { r: Route }) {
     case 'zukan':
       return <Zukan />
     case 'zukanQuiz':
-      return <ZukanQuiz key={r.grade} grade={r.grade} />
+      return <ZukanQuiz key={`${r.grade}${r.kei}`} grade={r.grade} kei={!!r.kei} />
     case 'pick':
       return <PickPhoto />
     case 'code':

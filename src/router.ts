@@ -20,7 +20,7 @@ export type Route =
   | { name: 'labs' }
   | { name: 'lab'; lab: LabId; arg?: string }
   | { name: 'zukan' }
-  | { name: 'zukanQuiz'; grade: 3 | 2 }
+  | { name: 'zukanQuiz'; grade: 3 | 2; kei?: boolean }
   | { name: 'pick' }
   | { name: 'code'; hex?: string }
   | { name: 'notes'; tab: NotesTab }
@@ -56,7 +56,7 @@ export function parse(hash: string): Route {
     case 'lab':
       return LABS.includes(p[1] as LabId) ? { name: 'lab', lab: p[1] as LabId, arg: p[2] } : { name: 'labs' }
     case 'zukan':
-      return p[1] === 'quiz' ? { name: 'zukanQuiz', grade: grade(p[2]) } : { name: 'zukan' }
+      return p[1] === 'quiz' ? p[3] === 'kei' ? { name: 'zukanQuiz', grade: grade(p[2]), kei: true } : { name: 'zukanQuiz', grade: grade(p[2]) } : { name: 'zukan' }
     case 'pick':
       return { name: 'pick' }
     case 'code':
@@ -108,7 +108,7 @@ export function href(r: Route): string {
     case 'zukan':
       return '#/zukan'
     case 'zukanQuiz':
-      return `#/zukan/quiz/${r.grade}`
+      return `#/zukan/quiz/${r.grade}${r.kei ? '/kei' : ''}`
     case 'pick':
       return '#/pick'
     case 'code':

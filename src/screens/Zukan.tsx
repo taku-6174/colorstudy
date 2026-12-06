@@ -47,9 +47,19 @@ export function Zukan() {
         <span>
           <b>ランダムで出題</b>
           <br />
-          <span className="sub small">{grade}級の色名から10問</span>
+          <span className="sub small">{grade}級の色名から10問。色を見て名前を答える</span>
         </span>
         <a className="btn main" href={href({ name: 'zukanQuiz', grade })}>
+          はじめる
+        </a>
+      </div>
+      <div className="card link">
+        <span>
+          <b>系統色名もいっしょに</b>
+          <br />
+          <span className="sub small">色名から系統色名を答える問題もまぜる</span>
+        </span>
+        <a className="btn" href={href({ name: 'zukanQuiz', grade, kei: true })}>
           はじめる
         </a>
       </div>
@@ -108,14 +118,9 @@ function NameDetail({ x, onClose }: { x: ColorName; onClose: () => void }) {
             <b>{label(nearestPccs(rgb).color)}</b>
           </div>
         </div>
-        <div className="row">
-          <a className="btn" href={href({ name: 'code', hex: x.hex })}>
-            コードで見る
-          </a>
-          <button className="main" onClick={onClose}>
-            閉じる
-          </button>
-        </div>
+        <button className="main" style={{ width: '100%' }} onClick={onClose}>
+          閉じる
+        </button>
       </div>
     </div>
   )
@@ -124,7 +129,7 @@ function NameDetail({ x, onClose }: { x: ColorName; onClose: () => void }) {
 const QN = 10
 type ZQ = { target: ColorName; options: ColorName[]; answer: number; mode: 'toName' | 'toColor' | 'toKei' }
 
-function makeQuiz(grade: 3 | 2): ZQ[] {
+function makeQuiz(grade: 3 | 2, kei: boolean): ZQ[] {
   const p = progress.get()
   const pool = namesOf(grade)
   // 覚えていない色と、前にまちがえた色を多めに
@@ -132,7 +137,7 @@ function makeQuiz(grade: 3 | 2): ZQ[] {
   const bag = shuffle(pool.flatMap((x) => Array(weight(x)).fill(x) as ColorName[]))
   const picked: ColorName[] = []
   for (const x of bag) if (!picked.includes(x) && picked.length < QN) picked.push(x)
-  const modes = shuffle(Array.from({ length: picked.length }, (_, i) => (['toName', 'toColor', 'toKei'] as const)[i % 3]))
+  const modes = shuffle(Array.from({ length: picked.length }, (_, i): ZQ['mode'] => (kei && i % 2 ? 'toKei' : 'toName')))
   return picked.map((target, i) => {
     const mode = modes[i]
     if (mode === 'toKei') {
@@ -149,8 +154,8 @@ function makeQuiz(grade: 3 | 2): ZQ[] {
   })
 }
 
-export function ZukanQuiz({ grade }: { grade: 3 | 2 }) {
-  const [qs, setQs] = useState(() => makeQuiz(grade))
+export function ZukanQuiz({ grade, kei }: { grade: 3 | 2; kei: boolean }) {
+  const [qs, setQs] = useState(() => makeQuiz(grade, kei))
   const [n, setN] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const [correct, setCorrect] = useState(0)
@@ -176,7 +181,7 @@ export function ZukanQuiz({ grade }: { grade: 3 | 2 }) {
           <button
             className="main"
             onClick={() => {
-              setQs(makeQuiz(grade))
+              setQs(makeQuiz(grade, kei))
               setN(0)
               setPicked(null)
               setCorrect(0)

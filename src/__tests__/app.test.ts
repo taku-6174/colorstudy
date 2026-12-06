@@ -150,6 +150,7 @@ describe('画面の切りかえ', () => {
       { name: 'lab', lab: 'cvd', arg: 'aabbcc,112233' },
       { name: 'notes', tab: 'review' },
       { name: 'zukanQuiz', grade: 2 },
+      { name: 'zukanQuiz', grade: 3, kei: true },
       { name: 'code', hex: '3a7fb8' },
       { name: 'terms', tab: 'privacy' },
     ]

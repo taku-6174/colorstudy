@@ -12,7 +12,7 @@ export const toneUnit: Unit = {
   id: 'tone',
   chapters: ['P01', 'P05'],
   grade: 3,
-  title: 'トーンで色をそろえる',
+  title: 'トーンを手がかりにした配色',
   summary: 'PCCSのトーン（色の調子）と、トーンを使った配色のきまり。3級でよく出るところ。',
   access: 'free',
   lesson: [

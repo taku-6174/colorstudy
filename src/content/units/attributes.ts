@@ -8,7 +8,7 @@ export const attributesUnit: Unit = {
   id: 'attributes',
   chapters: ['P01'],
   grade: 3,
-  title: '色の分類・三属性',
+  title: '色の分類と三属性',
   summary: '有彩色と無彩色、色相・明度・彩度。色を見分ける3つのものさし。',
   access: 'free',
   lesson: [

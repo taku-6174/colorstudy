@@ -1,7 +1,6 @@
 import type { Unit } from './types'
 import { attributesUnit } from './units/attributes'
 import { contrastUnit } from './units/contrast'
-import { introUnit } from './units/intro'
 import { pccsUnit } from './units/pccs'
 import { toneUnit } from './units/tone'
 
@@ -16,7 +15,7 @@ function asGrade2(u: Unit): Unit {
 const attributes2 = asGrade2(attributesUnit)
 const pccs2 = asGrade2(pccsUnit)
 
-export const UNITS: Unit[] = [introUnit, attributesUnit, pccsUnit, toneUnit, contrastUnit, attributes2, pccs2]
+export const UNITS: Unit[] = [attributesUnit, pccsUnit, toneUnit, contrastUnit, attributes2, pccs2]
 export const findUnit = (id: string) => UNITS.find((u) => u.id === id)
 
 /**
@@ -34,71 +33,76 @@ export type Chapter = { no: number; title: string; parts: PartRef[] }
 
 /**
  * 級ごとの単元一覧。3級と2級は別々（本人決定）。
- * 並び順は参考書の章立て（P01〜P10）に合わせているが、画面には P の記号は出さない。
+ * 3級は本人の決定で公式テキストの目次の名前と順番にそろえている（12-06）。2級は参考書の章立てのまま。
  */
 export const GRADES: Record<3 | 2, Chapter[]> = {
   3: [
-    {
-      no: 1,
-      title: '色の表示と表色系',
-      parts: [
-        { title: '学習のポイント', sub: '色を伝えるには？ 表色系', unit: 'intro' },
-        { title: '色の分類・三属性', sub: '有彩色・無彩色、色相・明度・彩度', unit: 'attributes' },
-        { title: 'PCCS', sub: '24色相・トーン・色の表し方', unit: 'pccs' },
-      ],
-    },
+    { no: 1, title: '色のはたらき', parts: [{ title: '色のはたらき', sub: '' }] },
     {
       no: 2,
-      title: '色の効果と色彩心理',
+      title: '光と色',
       parts: [
-        { title: '色のはたらき', sub: '目じるし・区別・気分づくり' },
-        { title: '色の心理効果', sub: '暖かい・冷たい、軽い・重い、進出・後退 など' },
-        { title: '色の連想と象徴', sub: '色から思いうかぶもの・意味' },
-        { title: '補色残像', sub: '見つめたあとに残る色' },
-        { title: '対比と同化', sub: 'まわりの色で見え方が変わる', unit: 'contrast' },
-        { title: '面積効果と主観色', sub: '大きさで変わる見え方、白黒で見える色' },
+        { title: '色はなぜ見えるのか？', sub: '光とは何だろう・光の性質と色' },
+        { title: '眼のしくみ', sub: '色を見る眼のしくみ・網膜における光の処理' },
+        { title: '照明と色の見え方', sub: '' },
+        { title: '混色', sub: '混色とは何か？・加法混色・減法混色・混色を応用した身近な例' },
       ],
     },
     {
       no: 3,
-      title: '光と色',
+      title: '色の表示（表色系）',
       parts: [
-        { title: '色が見えるしくみ', sub: '光・物・眼' },
-        { title: '光の性質', sub: 'スペクトル・反射・透過・散乱 など' },
-        { title: '照明と色の見え方', sub: '光源で変わる色' },
-        { title: '混色', sub: '加法混色・減法混色・身近な例' },
+        { title: '色の分類と三属性', sub: '色の分類・色の三属性・等色相面・純色、清色、中間色・色立体・表色系', unit: 'attributes' },
+        { title: 'PCCS', sub: '色相・明度・彩度・三属性による色の表示・等色相面・色立体・トーン', unit: 'pccs' },
       ],
     },
     {
       no: 4,
-      title: '眼のしくみ',
+      title: '色彩心理',
       parts: [
-        { title: '眼のつくり', sub: '角膜・水晶体・網膜' },
-        { title: '網膜と視細胞', sub: '錐体と杆体、光の受け取り方' },
+        { title: '色の心理効果', sub: '基本的な印象への効果・色の連想と象徴' },
+        { title: '色の視覚効果', sub: '補色残像・色の対比・色の同化・面積効果・主観色', unit: 'contrast' },
       ],
     },
     {
       no: 5,
-      title: '色彩調和と配色',
+      title: '色彩調和',
       parts: [
-        { title: '配色の考え方', sub: '共通性と対照性' },
-        { title: '色相でつくる配色', sub: '色相差で見る配色' },
-        { title: 'トーンで色をそろえる', sub: 'トーンでつくる配色', unit: 'tone' },
-        { title: '色相とトーンの組み合わせ', sub: 'まとまり・変化' },
-        { title: '配色の技法', sub: 'アクセント・セパレーション・グラデーション' },
-        { title: '配色のイメージ', sub: '三属性と印象' },
+        { title: '配色の基本的な考え方', sub: '' },
+        { title: '色相を手がかりにした配色', sub: '考え方・色相に共通性がある配色・色相にやや違いがある配色・色相に対照性がある配色' },
+        { title: 'トーンを手がかりにした配色', sub: '考え方・トーン共通の配色・トーン対照の配色', unit: 'tone' },
+        { title: '色相とトーンを組みあわせた配色', sub: 'まとまりの感じられる配色・変化の感じられる配色' },
+        { title: '配色の基本的な技法', sub: 'アクセントカラー・セパレーション・グラデーション' },
       ],
     },
-    { no: 6, title: '慣用色名', parts: [{ title: '和の色名', sub: '伝統的な色の名前' }, { title: '外来の色名', sub: 'カタカナの色の名前' }] },
-    { no: 7, title: 'ファッション', parts: [{ title: 'ファッションと色', sub: '注意点・トップとボトム' }, { title: 'コーディネートの配色', sub: '色相・トーン・組み合わせ' }] },
-    { no: 8, title: 'インテリア', parts: [{ title: 'インテリアと色', sub: '部屋の配色の考え方' }, { title: 'インテリアと色の効果', sub: '心理効果・見え方' }] },
+    { no: 6, title: '配色イメージ', parts: [{ title: '配色イメージ', sub: '色の三属性と配色イメージ' }] },
+    {
+      no: 7,
+      title: 'ファッション',
+      parts: [
+        {
+          title: 'ファッションと色彩',
+          sub: 'コーディネートにおける色彩・注意点・基本的なカラーコーディネート・トップとボトムの配色効果・色相/トーン/色相とトーンを主体としたコーディネート',
+        },
+      ],
+    },
+    {
+      no: 8,
+      title: 'インテリア',
+      parts: [
+        { title: 'インテリアと色彩', sub: 'インテリアとは・インテリアデザイン' },
+        { title: 'インテリアのカラーコーディネーション', sub: 'インテリアに使われる色・インテリアの配色形式・配色とイメージ' },
+        { title: 'インテリアにおける色の心理効果', sub: '色の心理効果・色の視覚効果' },
+      ],
+    },
+    { no: 9, title: '慣用色名', parts: [{ title: '慣用色名（JISの慣用色名より）', sub: '和色名・外来色名' }] },
   ],
   2: [
     {
       no: 1,
       title: '色の表示と表色系',
       parts: [
-        { title: '色の分類・三属性', sub: '3級と同じ内容', unit: 'attributes2', same3: 'attributes' },
+        { title: '色の分類と三属性', sub: '3級と同じ内容', unit: 'attributes2', same3: 'attributes' },
         { title: 'PCCS', sub: '3級と同じ内容', unit: 'pccs2', same3: 'pccs' },
         { title: 'マンセル表色系', sub: '色相・明度・彩度の記号' },
       ],

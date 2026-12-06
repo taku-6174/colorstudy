@@ -9,7 +9,7 @@ export const contrastUnit: Unit = {
   id: 'contrast',
   chapters: ['P02'],
   grade: 3,
-  title: '対比と同化',
+  title: '色の視覚効果',
   summary: '同じ色でも、となりの色によって見え方が変わる。目で確かめながら覚える。',
   access: 'free',
   lesson: [

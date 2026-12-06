@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">コロル</string>
+    <string name="title_activity_main">コロル</string>
+    <string name="package_name">app.colorstudy.coloru</string>
+    <string name="custom_url_scheme">app.colorstudy.coloru</string>
+</resources>

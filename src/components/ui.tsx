@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, Fragment, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { ACH_IDS, ACHROMATIC, chrom, HUES, lightness, notation, sameColor, TONE_IDS, TONES, toCss, ach, type PColor } from '../color/pccs'
 import type { PersonId } from '../content/types'
 import { canGoBack, href, type Route, type Tab } from '../router'
@@ -194,6 +194,29 @@ export function Verdict({ ok, children }: { ok: boolean; children?: ReactNode })
 }
 export const markClass = (answered: boolean, i: number, answer: number, picked: number | null) =>
   answered ? (i === answer ? 'ok' : i === picked ? 'ng' : '') : ''
+/**
+ * 選んでから「回答する」で確定する仕組み（本人希望 12-06: 1回目のタップで判定しない）。
+ * key（問題そのもの）が変わると選択は自動で消える。
+ */
+export function useSel<T>(key: T) {
+  const [s, setS] = useState<{ k: T; i: number } | null>(null)
+  const sel = s && s.k === key ? s.i : null
+  return [sel, (i: number) => setS({ k: key, i })] as const
+}
+export const SelCtx = createContext<number | null>(null)
+/** markClass に「選択中（pick）」を足したもの。SelCtx の中で使う */
+export function useMark() {
+  const sel = useContext(SelCtx)
+  return (answered: boolean, i: number, answer: number, picked: number | null) =>
+    answered ? markClass(answered, i, answer, picked) : i === sel ? 'pick' : ''
+}
+export function AnswerButton({ sel, onAnswer }: { sel: number | null; onAnswer: (i: number) => void }) {
+  return (
+    <button className="main go" disabled={sel == null} onClick={() => sel != null && onAnswer(sel)}>
+      回答する
+    </button>
+  )
+}
 export function Mark({ answered, i, answer, picked }: { answered: boolean; i: number; answer: number; picked: number | null }) {
   if (!answered) return null
   if (i === answer) return <span className="mark ok">○ 正解</span>

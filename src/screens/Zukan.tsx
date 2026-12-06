@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { hexToRgb, rgb255, rgbToCmyk } from '../color/convert'
 import { nearestPccs } from '../color/analyze'
 import { label } from '../color/pccs'
-import { Mark, markClass, Review, Seg, TabBar, Talk, TopBar, Verdict } from '../components/ui'
+import { AnswerButton, Mark, Review, SelCtx, Seg, TabBar, Talk, TopBar, useMark, useSel, Verdict } from '../components/ui'
 import { COLOR_NAMES, namesOf, similarNames, type ColorName } from '../content/colorNames'
 import { shuffle } from '../game/random'
 import { href } from '../router'
@@ -212,7 +212,18 @@ export function ZukanQuiz({ grade }: { grade: 3 | 2 }) {
 }
 
 export function ColorNameQ({ q, picked, onPick }: { q: Pick<ZQ, 'target' | 'options' | 'answer' | 'mode'>; picked: number | null; onPick: (i: number) => void }) {
+  const [sel, setSel] = useSel(q)
+  return (
+    <SelCtx.Provider value={sel}>
+      <ColorNameBody q={q} picked={picked} onSel={setSel} />
+      {picked == null && <AnswerButton sel={sel} onAnswer={onPick} />}
+    </SelCtx.Provider>
+  )
+}
+
+function ColorNameBody({ q, picked, onSel }: { q: Pick<ZQ, 'target' | 'options' | 'answer' | 'mode'>; picked: number | null; onSel: (i: number) => void }) {
   const answered = picked != null
+  const mc = useMark()
   if (q.mode === 'toName')
     return (
       <>
@@ -220,7 +231,7 @@ export function ColorNameQ({ q, picked, onPick }: { q: Pick<ZQ, 'target' | 'opti
         <p className="q">この色の名前は？</p>
         <div className="choices">
           {q.options.map((o, i) => (
-            <button key={o.name} className={markClass(answered, i, q.answer, picked)} disabled={answered} onClick={() => onPick(i)}>
+            <button key={o.name} className={mc(answered, i, q.answer, picked)} disabled={answered} onClick={() => onSel(i)}>
               <span>{o.name}</span>
               <Mark answered={answered} i={i} answer={q.answer} picked={picked} />
             </button>
@@ -238,7 +249,7 @@ export function ColorNameQ({ q, picked, onPick }: { q: Pick<ZQ, 'target' | 'opti
       <p className="q">この名前の色はどれ？</p>
       <div className="opts">
         {q.options.map((o, i) => (
-          <button key={o.name} className={`sw ${markClass(answered, i, q.answer, picked)}`} style={{ background: o.hex }} disabled={answered} onClick={() => onPick(i)} aria-label={answered ? o.name : `選択肢${i + 1}`}>
+          <button key={o.name} className={`sw ${mc(answered, i, q.answer, picked)}`} style={{ background: o.hex }} disabled={answered} onClick={() => onSel(i)} aria-label={answered ? o.name : `選択肢${i + 1}`}>
             {answered && (
               <span className="small" style={{ background: '#fffd', color: '#1b1b1d', borderRadius: 8, padding: '0 6px' }}>
                 {i === q.answer ? '○ ' : i === picked ? '× ' : ''}

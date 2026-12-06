@@ -1,7 +1,7 @@
 // 「1か所だけ選ぶ」型の問題の表示。単元の依頼・エンドレス・復習で共通に使う。
 import { useState } from 'react'
 import { label, notation, toCss, type PColor } from '../../color/pccs'
-import { ContrastDemo, Mark, markClass, SwMark, Talk, textOn, Verdict } from '../../components/ui'
+import { AnswerButton, ContrastDemo, Mark, markClass, SelCtx, SwMark, Talk, textOn, useMark, useSel, Verdict } from '../../components/ui'
 import { CLASSES, hueLabel, ROUND_INFO, toneLabel, type AnyRound } from '../../game/rounds'
 import { toneName } from '../../game/toneGames'
 
@@ -33,13 +33,26 @@ export const roundPrompt = (r: AnyRound): string => {
 export const roundLabel = (r: AnyRound) => `${ROUND_INFO[r.kind].title}`
 
 export function RoundView({ round, picked, onPick }: RoundProps) {
+  const [sel, setSel] = useSel(round)
+  // 文字色の問題は、もともと「選ぶ → これにする」の2段階
+  if (round.kind === 'text') return <TextColor key={JSON.stringify(round.r.bg)} round={round} picked={picked} onPick={onPick} />
+  const choose = (i: number) => setSel(i)
+  return (
+    <SelCtx.Provider value={sel}>
+      <RoundBody round={round} picked={picked} onPick={choose} />
+      {picked == null && <AnswerButton sel={sel} onAnswer={(i) => onPick(i, i === round.r.answer)} />}
+    </SelCtx.Provider>
+  )
+}
+
+function RoundBody({ round, picked, onPick }: RoundProps) {
   switch (round.kind) {
     case 'garland':
       return <Garland round={round} picked={picked} onPick={onPick} />
     case 'odd':
       return <Odd round={round} picked={picked} onPick={onPick} />
     case 'text':
-      return <TextColor key={JSON.stringify(round.r.bg)} round={round} picked={picked} onPick={onPick} />
+      return null
     case 'accent':
       return <Accent round={round} picked={picked} onPick={onPick} />
     case 'contrast':
@@ -57,12 +70,13 @@ type P<K extends AnyRound['kind']> = { round: Extract<AnyRound, { kind: K }>; pi
 
 function ColorOptions({ options, answer, picked, onPick }: { options: PColor[]; answer: number; picked: number | null; onPick: (i: number, ok: boolean) => void }) {
   const answered = picked != null
+  const mc = useMark()
   return (
     <div className="opts">
       {options.map((o, i) => (
         <button
           key={i}
-          className={`sw ${markClass(answered, i, answer, picked)}`}
+          className={`sw ${mc(answered, i, answer, picked)}`}
           style={{ background: toCss(o) }}
           disabled={answered}
           onClick={() => onPick(i, i === answer)}
@@ -117,6 +131,7 @@ function Garland({ round: { r }, picked, onPick }: P<'garland'>) {
 
 function Odd({ round: { r }, picked, onPick }: P<'odd'>) {
   const answered = picked != null
+  const mc = useMark()
   return (
     <>
       <p className="q">1つだけトーンが違うクッションをタップしよう。</p>
@@ -125,7 +140,7 @@ function Odd({ round: { r }, picked, onPick }: P<'odd'>) {
           {r.items.map((c, i) => (
             <button
               key={i}
-              className={`cushion ${markClass(answered, i, r.answer, picked)}`}
+              className={`cushion ${mc(answered, i, r.answer, picked)}`}
               style={{ background: toCss(c) }}
               disabled={answered}
               onClick={() => onPick(i, i === r.answer)}
@@ -242,13 +257,14 @@ function Accent({ round: { r }, picked, onPick }: P<'accent'>) {
 
 function Contrast({ round: { r }, picked, onPick }: P<'contrast'>) {
   const answered = picked != null
+  const mc = useMark()
   return (
     <>
       <ContrastDemo key={JSON.stringify(r.bg)} bg={r.bg} center={r.center} caption={answered ? '「背景を消す」で同じ色か確かめよう' : undefined} />
       <p className="q">{r.question}</p>
       <div className="choices">
         {r.choices.map((c, i) => (
-          <button key={c} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+          <button key={c} className={mc(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
             <span>{c}</span>
             <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
           </button>
@@ -266,13 +282,14 @@ function Contrast({ round: { r }, picked, onPick }: P<'contrast'>) {
 
 function ToneName({ round: { r }, picked, onPick }: P<'toneName'>) {
   const answered = picked != null
+  const mc = useMark()
   return (
     <>
       <div className="big-sw" style={{ background: toCss(r.color) }} />
       <p className="q">この色のトーンはどれ？</p>
       <div className="choices">
         {r.choices.map((t, i) => (
-          <button key={t} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+          <button key={t} className={mc(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
             <span>{toneLabel(t)}</span>
             <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
           </button>
@@ -300,13 +317,14 @@ const CLASS_HINT: Record<(typeof CLASSES)[number], string> = {
 
 function Classify({ round: { r }, picked, onPick }: P<'classify'>) {
   const answered = picked != null
+  const mc = useMark()
   return (
     <>
       <div className="big-sw" style={{ background: toCss(r.color) }} />
       <p className="q">この色はどの仲間？</p>
       <div className="choices">
         {CLASSES.map((c, i) => (
-          <button key={c} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+          <button key={c} className={mc(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
             <span>{c}</span>
             <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
           </button>
@@ -326,13 +344,14 @@ function Classify({ round: { r }, picked, onPick }: P<'classify'>) {
 
 function HueName({ round: { r }, picked, onPick }: P<'hueName'>) {
   const answered = picked != null
+  const mc = useMark()
   return (
     <>
       <div className="big-sw" style={{ background: toCss(r.color) }} />
       <p className="q">この色（ビビッドトーン）の色相はどれ？</p>
       <div className="choices">
         {r.choices.map((h, i) => (
-          <button key={h} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+          <button key={h} className={mc(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
             <span>{hueLabel(h)}</span>
             <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
           </button>

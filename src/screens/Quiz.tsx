@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Mark, markClass, Review, Swatches, Talk, TopBar, Verdict } from '../components/ui'
+import { AnswerButton, Mark, Review, SelCtx, Swatches, Talk, TopBar, useMark, useSel, Verdict } from '../components/ui'
 import type { QuizItem, Unit } from '../content/types'
 import { shuffle } from '../game/random'
 import { href } from '../router'
@@ -35,22 +35,17 @@ export function QuizCard({
   who?: 'towa'
 }) {
   const answered = picked != null
+  const [sel, setSel] = useSel(q)
   return (
-    <>
+    <SelCtx.Provider value={sel}>
       <div className="card">
         <p className="q" style={{ margin: 0 }}>
           {q.q}
         </p>
         {q.colors && <Swatches colors={q.colors} />}
       </div>
-      <div className="choices">
-        {q.choices.map((c, i) => (
-          <button key={c} className={markClass(answered, i, q.answer, picked)} disabled={answered} onClick={() => onPick(i)}>
-            <span>{c}</span>
-            <Mark answered={answered} i={i} answer={q.answer} picked={picked} />
-          </button>
-        ))}
-      </div>
+      <Choices q={q} picked={picked} onSel={setSel} />
+      {!answered && <AnswerButton sel={sel} onAnswer={onPick} />}
       {answered && (
         <>
           <Verdict ok={picked === q.answer} />
@@ -58,7 +53,22 @@ export function QuizCard({
           <Review note={q.review} />
         </>
       )}
-    </>
+    </SelCtx.Provider>
+  )
+}
+
+function Choices({ q, picked, onSel }: { q: QuizItem; picked: number | null; onSel: (i: number) => void }) {
+  const answered = picked != null
+  const mc = useMark()
+  return (
+    <div className="choices">
+      {q.choices.map((c, i) => (
+        <button key={c} className={mc(answered, i, q.answer, picked)} disabled={answered} onClick={() => onSel(i)}>
+          <span>{c}</span>
+          <Mark answered={answered} i={i} answer={q.answer} picked={picked} />
+        </button>
+      ))}
+    </div>
   )
 }
 

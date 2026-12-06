@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AnswerButton, Mark, Review, SelCtx, Swatches, Talk, TopBar, useMark, useSel, Verdict } from '../components/ui'
+import { AnswerButton, Mark, Review, SelCtx, Swatches, Talk, TopBar, useMark, useSel, Verdict, UpLink } from '../components/ui'
 import type { QuizItem, Unit } from '../content/types'
 import { shuffle } from '../game/random'
 import { href } from '../router'
@@ -145,9 +145,9 @@ export function Quiz({ unit }: { unit: Unit }) {
           >
             もう一度
           </button>
-          <a className="btn main" href={href({ name: 'unit', unit: unit.id })}>
+          <UpLink className="btn main" to={{ name: 'unit', unit: unit.id }}>
             パートにもどる
-          </a>
+          </UpLink>
         </div>
       </>
     )

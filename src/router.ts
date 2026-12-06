@@ -175,6 +175,7 @@ export const navigate = (r: Route) => {
 
 /** 履歴を積まずに画面を切りかえる（解説のページ送りやタブの切りかえ用） */
 export const replaceRoute = (r: Route) => {
+  replacing = true
   location.replace(href(r))
 }
 
@@ -182,14 +183,20 @@ export const replaceRoute = (r: Route) => {
 // アプリの中で移動するたびに history.state に通し番号を入れておく。
 // 番号が 0 より大きければ、アプリの中に「前の画面」がある。
 let index = 0
+let replacing = false
+/** 履歴の番号ごとに、その画面の URL（# 以降）を覚えておく */
+const trail: string[] = []
 function stamp() {
   try {
     const st = history.state as { colorIdx?: number } | null
     if (st && typeof st.colorIdx === 'number') index = st.colorIdx
     else {
-      index += 1
+      // replaceRoute で置きかえたときは、同じ番号のまま
+      if (!replacing) index += 1
       history.replaceState({ ...st, colorIdx: index }, '')
     }
+    trail[index] = location.hash
+    trail.length = index + 1
   } catch {
     /* 履歴が使えない環境では、いつも決まった画面へもどる */
   }
@@ -198,10 +205,30 @@ try {
   const st = history.state as { colorIdx?: number } | null
   if (st && typeof st.colorIdx === 'number') index = st.colorIdx
   else history.replaceState({ ...st, colorIdx: 0 }, '')
+  trail[index] = location.hash
 } catch {
   /* 同上 */
 }
-if (typeof window !== 'undefined') window.addEventListener('hashchange', stamp)
+if (typeof window !== 'undefined')
+  window.addEventListener('hashchange', () => {
+    stamp()
+    replacing = false
+  })
+
+/**
+ * 上の階層の画面（例: 確認テストの結果 → パート）にもどる。
+ * 履歴の中にその画面があれば、そこまで履歴をさかのぼる（あとで「←」を押すと、その画面の前にもどれる）。
+ * なければ、今の画面をその画面に置きかえる。
+ */
+export function backTo(r: Route) {
+  const target = href(r)
+  for (let i = index - 1; i >= 0; i--)
+    if (trail[i] === target) {
+      history.go(i - index)
+      return
+    }
+  replaceRoute(r)
+}
 
 /** アプリの中に、もどれる前の画面があるか */
 export const canGoBack = () => index > 0

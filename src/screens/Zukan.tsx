@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { hexToRgb, rgb255, rgbToCmyk } from '../color/convert'
 import { nearestPccs } from '../color/analyze'
 import { label } from '../color/pccs'
-import { AnswerButton, Mark, SelCtx, Seg, TabBar, Talk, TopBar, useMark, useSel, Verdict } from '../components/ui'
+import { AnswerButton, Mark, SelCtx, Seg, TabBar, Talk, TopBar, useMark, useSel, Verdict, UpLink } from '../components/ui'
 import { COLOR_NAMES, namesOf, pairText, similarNames, type ColorName } from '../content/colorNames'
 import { shuffle } from '../game/random'
 import { href } from '../router'
@@ -155,9 +155,9 @@ export function ZukanQuiz({ grade }: { grade: 3 | 2 }) {
         </div>
         <Talk who="towa">{correct >= 8 ? '色名と色がしっかり結びついてるね。' : '似た色が多いから、図鑑で見比べてからもう一度やってみよう。'}</Talk>
         <div className="row">
-          <a className="btn" href={href({ name: 'zukan' })}>
+          <UpLink className="btn" to={{ name: 'zukan' }}>
             図鑑へ
-          </a>
+          </UpLink>
           <button
             className="main"
             onClick={() => {

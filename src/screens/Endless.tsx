@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Talk, TopBar } from '../components/ui'
+import { Talk, TopBar, UpLink } from '../components/ui'
 import { findUnit } from '../content'
 import { makeRound, newSeed, ROUND_INFO, type RoundKind, type Theme } from '../game/rounds'
 import { pick } from '../game/random'
@@ -65,9 +65,9 @@ function Run({ t, kinds, mixKey, level, onRetry }: { t: Theme; kinds: RoundKind[
           ) : null
         })}
         <div className="row">
-          <a className="btn" href={href({ name: 'theme', theme: t })}>
+          <UpLink className="btn" to={{ name: 'theme', theme: t }}>
             もどる
-          </a>
+          </UpLink>
           <button className="main" onClick={onRetry}>
             もう一度
           </button>

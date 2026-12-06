@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ach, chrom, label, toCss, type PColor } from '../color/pccs'
-import { HuePicker, starText, Talk, ToneMap, TopBar } from '../components/ui'
+import { HuePicker, starText, Talk, ToneMap, TopBar, UpLink } from '../components/ui'
 import type { GameStage, Unit } from '../content/types'
 import { makeRound, newSeed, ROUND_INFO, type RoundKind } from '../game/rounds'
 import { judgeCafeSign, ROUNDS, starsFor, starsForCorrect, type Sign, type Verdict } from '../game/toneGames'
@@ -59,9 +59,9 @@ function Rounds({ unit, stage, onRetry, kind }: GameProps & { kind: RoundKind })
               次の依頼へ
             </a>
           ) : (
-            <a className="btn main" href={href({ name: 'unit', unit: unit.id })}>
+            <UpLink className="btn main" to={{ name: 'unit', unit: unit.id }}>
               パートにもどる
-            </a>
+            </UpLink>
           )}
         </div>
       </>
@@ -206,9 +206,9 @@ function FreeDesign(p: GameProps) {
         </div>
         <div className="row">
           <button onClick={() => setVerdict(null)}>直す</button>
-          <a className="btn main" href={href({ name: 'unit', unit: p.unit.id })}>
+          <UpLink className="btn main" to={{ name: 'unit', unit: p.unit.id }}>
             パートにもどる
-          </a>
+          </UpLink>
         </div>
       </>
     )

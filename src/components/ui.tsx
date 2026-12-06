@@ -1,7 +1,7 @@
 import { createContext, Fragment, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { ACH_IDS, ACHROMATIC, chrom, HUES, lightness, notation, sameColor, TONE_IDS, TONES, toCss, ach, type PColor } from '../color/pccs'
 import type { PersonId } from '../content/types'
-import { canGoBack, href, type Route, type Tab } from '../router'
+import { backTo, canGoBack, href, type Route, type Tab } from '../router'
 
 /** "**太字**" を <b> にするだけの小さな整形 */
 export function Rich({ text }: { text: string }) {
@@ -368,5 +368,21 @@ export function TabBar({ on }: { on: Tab }) {
         </a>
       ))}
     </nav>
+  )
+}
+
+/** 上の階層の画面にもどるリンク（履歴をさかのぼるので、そのあと「←」で正しい画面にもどれる） */
+export function UpLink({ to, className = 'btn', children }: { to: Route; className?: string; children: ReactNode }) {
+  return (
+    <a
+      className={className}
+      href={href(to)}
+      onClick={(e) => {
+        e.preventDefault()
+        backTo(to)
+      }}
+    >
+      {children}
+    </a>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Review, Talk, TopBar } from '../components/ui'
+import { Review, Talk, TopBar, UpLink } from '../components/ui'
 import { GRADES } from '../content'
 import { chapterPool, EXAM_MINUTES, EXAM_SIZE, isReviewChapter, makeExam, makeField, PASS_RATE, type ExamItem } from '../game/exam'
 import { newSeed } from '../game/rounds'
@@ -230,9 +230,9 @@ function ExamResult({ grade, items, ans, used, onRetry }: { grade: 3 | 2; items:
         </>
       )}
       <div className="row">
-        <a className="btn" href={href({ name: 'exam', grade })}>
+        <UpLink className="btn" to={{ name: 'exam', grade }}>
           もどる
-        </a>
+        </UpLink>
         <button className="main" onClick={onRetry}>
           もう一度（別の問題）
         </button>
@@ -268,9 +268,9 @@ export function FieldRun({ grade, ch }: { grade: 3 | 2; ch: number }) {
         </div>
         <Talk who="towa">{correct / items.length >= PASS_RATE ? 'この単元はいい感じ。ほかの単元もやってみよう。' : '間違えた問題は復習リストに入れておいたよ。解説を読み直してから、もう一度やってみよう。'}</Talk>
         <div className="row">
-          <a className="btn" href={href({ name: 'exam', grade })}>
+          <UpLink className="btn" to={{ name: 'exam', grade }}>
             もどる
-          </a>
+          </UpLink>
           <button
             className="main"
             onClick={() => {

@@ -9,7 +9,8 @@
 // 正確な色票に近づけるには、将来ここを「PCCS記号 → sRGB」の対応表に差し替える。
 // 呼び出し側は toRgb / toCss だけを使っているので、差し替えはこのファイルの中で完結する。
 
-import { hslToRgb, rgbToHex, rgbToLab, type RGB } from './convert'
+import { hexToRgb, rgbToHex, rgbToLab, type RGB } from './convert'
+import { PCCS_ACH_HEX, PCCS_ACH_MUNSELL, PCCS_HEX, PCCS_MUNSELL } from './pccsData'
 
 export type ToneId = 'v' | 'b' | 's' | 'dp' | 'lt' | 'sf' | 'd' | 'dk' | 'p' | 'ltg' | 'g' | 'dkg'
 export type AchId = 'W' | 'ltGy' | 'mGy' | 'dkGy' | 'Bk'
@@ -56,7 +57,7 @@ export type ToneGroup = '純色' | '明清色' | '暗清色' | '中間色'
 
 // トーンの日本語名・イメージ語はアプリ独自の言い回し。
 // group（純色/明清色/暗清色/中間色）の割り振りは一般的な説明に沿ったつもり。【要確認: たくと】
-// s / l は HSL 近似【推測】
+// s / l は以前の HSL 近似の名残（画面の色は pccsData.ts の表を使う）
 // col / row はトーン図上の位置（col: 左=彩度低い→右=彩度高い, row: 上=明るい→下=暗い）
 export const TONES: Record<
   ToneId,
@@ -88,11 +89,13 @@ export const ACH_IDS = Object.keys(ACHROMATIC) as AchId[]
 
 const hueInfo = (no: number) => HUES[normHue(no) - 1]
 
+/** 画面用の色。公開されているPCCSとマンセルの対応から計算した表（pccsData.ts）を引く */
 export function toRgb(c: PColor): RGB {
-  if (c.kind === 'a') return hslToRgb(0, 0, ACHROMATIC[c.id].l)
-  const t = TONES[c.tone]
-  return hslToRgb(hueInfo(c.hue).angle, t.s, t.l)
+  if (c.kind === 'a') return hexToRgb(PCCS_ACH_HEX[c.id])!
+  return hexToRgb(PCCS_HEX[c.tone][normHue(c.hue) - 1])!
 }
+/** 対応するマンセル値（近似）。例: "4R 4.5/14" */
+export const munsellOf = (c: PColor) => (c.kind === 'a' ? PCCS_ACH_MUNSELL[c.id] : PCCS_MUNSELL[c.tone][normHue(c.hue) - 1])
 export const toCss = (c: PColor) => rgbToHex(toRgb(c))
 /** CIE L*（0〜100）。「明るさ」の判定に使う */
 export const lightness = (c: PColor) => rgbToLab(toRgb(c))[0]

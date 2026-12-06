@@ -26,7 +26,8 @@ describe('pccs', () => {
   })
   it('トーンの明るさの並びが近似でも崩れていない（p は dk より明るい、など）', () => {
     for (let h = 1; h <= 24; h++) {
-      expect(lightness(chrom(h, 'p'))).toBeGreaterThan(lightness(chrom(h, 'lt')))
+      // p と lt は色相によってマンセル明度が同じ（例: 5Y 9）なので、ほぼ同じかそれ以上
+      expect(lightness(chrom(h, 'p'))).toBeGreaterThan(lightness(chrom(h, 'lt')) - 1)
       expect(lightness(chrom(h, 'lt'))).toBeGreaterThan(lightness(chrom(h, 'd')))
       expect(lightness(chrom(h, 'd'))).toBeGreaterThan(lightness(chrom(h, 'dk')))
       expect(lightness(chrom(h, 'b'))).toBeGreaterThan(lightness(chrom(h, 'dp')))

@@ -3,7 +3,7 @@ import { hexToRgb, rgbToHex, type RGB } from '../color/convert'
 import { CVD_INFO, HARD_TO_TELL_DE, nearestPccs, simulateCvd, type CvdType } from '../color/analyze'
 import { deltaE } from '../color/convert'
 import { M_CHROMAS, M_HUE_NAMES, M_HUES, M_VALUES, munsellNotation, munsellRep, munsellToRgb, type MHue } from '../color/munsell'
-import { ACH_IDS, chrom, hueDistance, hueRelation, HUES, label, normHue, TONE_IDS, TONES, toCss, toRgb, type PColor } from '../color/pccs'
+import { ACH_IDS, chrom, hueDistance, hueRelation, HUES, label, munsellOf, normHue, TONE_IDS, TONES, toCss, toRgb, type PColor } from '../color/pccs'
 import { HuePicker, MiniSw, Review, Seg, Talk, ToneMap, TopBar } from '../components/ui'
 import { href, type LabId } from '../router'
 import { useProgress } from '../state/progress'
@@ -190,7 +190,9 @@ function ToneLab() {
             </>
           )}
           <br />
-          <span className="sub mono">{toCss(c).toUpperCase()}</span>
+          <span className="sub">
+            マンセル値（近似） {munsellOf(c)} ・ <span className="mono">{toCss(c).toUpperCase()}</span>
+          </span>
         </div>
       </div>
       <h3>トーンの明度・彩度の領域</h3>
@@ -199,7 +201,7 @@ function ToneLab() {
       <h3>純色・明清色・暗清色・中間色</h3>
       <ToneRegions kind="group" />
       <p className="sub small">有彩色のトーンは12。純色（v）、白を混ぜた明清色、黒を混ぜた暗清色、灰色を混ぜた中間色に分けられる。無彩色は W・ltGy・mGy・dkGy・Bk。</p>
-      <p className="fine">トーンの名前・グループ・イメージ語はアプリ独自の言い回しです。色は画面用の近似です。</p>
+      <p className="fine">トーンのイメージ語はアプリ独自の言い回しです。色は、公開されているPCCSとマンセル値の対応から計算した画面用の近似です（奇数の色相は両どなりから推定）。</p>
     </>
   )
 }

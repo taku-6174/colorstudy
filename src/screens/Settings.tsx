@@ -173,7 +173,7 @@ export function Account() {
         <b>ゲスト（この端末だけに保存）</b>
       </div>
       <p className="sub">
-        アカウントを作ると、機種変更しても進み具合がもどるようになります。メールアドレスとパスワードで登録し、確認は6けたの番号で行う予定です。
+        アカウントを作ると、機種変更してもログインするだけで進み具合がもどります。今のゲストの進み具合は、登録したときにそのまま引き継がれます。メールアドレスとパスワードで登録し、確認は6けたの番号で行う予定です。
       </p>
       <div className="card small" style={{ lineHeight: 1.8 }}>
         <b>準備中</b>
@@ -182,7 +182,7 @@ export function Account() {
       </div>
       <div className="row">
         <button disabled>アカウントを作る</button>
-        <button disabled>別のスマホから引き継ぐ</button>
+        <button disabled>ログイン</button>
       </div>
     </>
   )

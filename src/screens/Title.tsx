@@ -35,8 +35,37 @@ export function Title({ onStart }: { onStart: () => void }) {
 export function Consent() {
   const s = useSettings()
   const [ok, setOk] = useState(false)
-  const [view, setView] = useState<'terms' | 'privacy' | null>(null)
+  const [view, setView] = useState<'terms' | 'privacy' | 'signup' | 'login' | null>(null)
+  const guest = () => (sfx.done(), settings.update({ agreedTerms: TERMS_VERSION }))
   if (s.agreedTerms >= TERMS_VERSION) return null
+  if (view === 'signup' || view === 'login')
+    return (
+      <div className="title-screen" style={{ cursor: 'default', justifyContent: 'flex-start', textAlign: 'left', overflowY: 'auto' }}>
+        <div style={{ maxWidth: 520, width: '100%' }}>
+          <div className="top">
+            <button className="back" onClick={() => setView(null)} aria-label="もどる">
+              ←
+            </button>
+            <h1>{view === 'signup' ? 'アカウントを作る' : 'ログイン'}</h1>
+          </div>
+          <p className="sub">
+            {view === 'signup'
+              ? 'メールアドレスとパスワードで登録します。メールに届く6けたの番号で確認します。'
+              : '前のスマホで登録したメールアドレスとパスワードでログインすると、進み具合がもどります。'}
+          </p>
+          <input type="email" placeholder="メールアドレス" disabled aria-label="メールアドレス" />
+          <input placeholder="パスワード（8文字以上）" disabled aria-label="パスワード" />
+          <div className="card small" style={{ lineHeight: 1.8 }}>
+            <b>準備中</b>
+            <br />
+            アカウント機能は、認証サービスの準備ができたら使えるようになります。今はゲストではじめて、あとから「設定 → アカウント」で登録できます。ゲストの進み具合は、登録したときにそのまま引き継がれます。
+          </div>
+          <button className="main go" onClick={guest}>
+            ゲストではじめる
+          </button>
+        </div>
+      </div>
+    )
   if (view)
     return (
       <div className="title-screen" style={{ cursor: 'default', justifyContent: 'flex-start', textAlign: 'left', overflowY: 'auto' }}>
@@ -58,8 +87,9 @@ export function Consent() {
         <p className="sub">{APP_NAME}を使う前に、利用規約とプライバシーポリシーを確認してください。</p>
         <div className="card small" style={{ lineHeight: 1.8 }}>
           <b>かんたんに言うと</b>
-          <br />・登録しなくても、そのまま使えます
-          <br />・進み具合は、この端末の中だけに保存します
+          <br />・登録しなくても、ゲストのまま全部使えます
+          <br />・ゲストの進み具合は、この端末の中だけに保存します
+          <br />・登録すると、機種変更してもログインで進み具合がもどります
           <br />・色は画面表示用の近似です
           <br />・色彩検定の公式教材ではありません
         </div>
@@ -77,9 +107,18 @@ export function Consent() {
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} style={{ width: 22, height: 22, accentColor: 'var(--ink)' }} />
           <span>利用規約とプライバシーポリシーに同意する</span>
         </label>
-        <button className="main go" disabled={!ok} onClick={() => (sfx.done(), settings.update({ agreedTerms: TERMS_VERSION }))}>
-          はじめる
+        <button className="main go" disabled={!ok} onClick={() => setView('signup')}>
+          アカウントを作ってはじめる
         </button>
+        <button className="go" disabled={!ok} onClick={() => setView('login')}>
+          ログイン（前に登録した人）
+        </button>
+        <button className="go" disabled={!ok} onClick={guest}>
+          ゲストではじめる
+        </button>
+        <p className="sub small center" style={{ marginTop: 8 }}>
+          ゲストではじめても、あとから登録できます
+        </p>
       </div>
     </div>
   )

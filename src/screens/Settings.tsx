@@ -4,6 +4,8 @@ import { APP_NAME, APP_VERSION, CONTACT } from '../meta'
 import { href, replaceRoute } from '../router'
 import { progress, settings, useSettings } from '../state/progress'
 import { sfx } from '../state/sound'
+import { cloud, errorText, useAccount } from '../state/cloud'
+import { AuthFlow, type AuthMode } from './Auth'
 
 export function Settings() {
   const s = useSettings()
@@ -164,46 +166,151 @@ export function Terms({ tab }: { tab: 'terms' | 'privacy' | 'color' }) {
 }
 
 export function Account() {
+  const acc = useAccount()
+  const [mode, setMode] = useState<AuthMode | null>(null)
+  const [ask, setAsk] = useState<'out' | 'delete' | 'delete2' | null>(null)
+  const [pwOpen, setPwOpen] = useState(false)
+  const [pw, setPw] = useState('')
+  const [msg, setMsg] = useState('')
+  const [toast, show] = useToast()
+  const act = async (f: () => Promise<void>, done: string) => {
+    setMsg('')
+    try {
+      await f()
+      show(done)
+    } catch (e) {
+      setMsg(errorText(e))
+    }
+  }
+  if (acc.state === 'in')
+    return (
+      <>
+        <TopBar title="アカウント" back={{ name: 'settings' }} />
+        <div className="lst">
+          <div>
+            <span>状態</span>
+            <b>ログイン中</b>
+          </div>
+          <div>
+            <span>メールアドレス</span>
+            <span className="v small">{acc.email}</span>
+          </div>
+          <div>
+            <span>ユーザーID</span>
+            <b className="mono">{acc.shortId || '—'}</b>
+          </div>
+          <div>
+            <span>サーバーへの保存</span>
+            <span className="v small">{acc.error ? acc.error : acc.saving ? '保存しています…' : acc.savedAt ? `保存済み（${new Date(acc.savedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' })}）` : '保存済み'}</span>
+          </div>
+        </div>
+        <p className="sub small">お問い合わせのときは、ユーザーIDを伝えてください。進み具合は、変わると数秒後に自動で保存されます。</p>
+        <div className="lst">
+          <button onClick={() => (setPwOpen(!pwOpen), setPw(''), setMsg(''))}>
+            <span>パスワードを変える</span>
+            <span className="v">{pwOpen ? '−' : '→'}</span>
+          </button>
+        </div>
+        {pwOpen && (
+          <form
+            className="card"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (pw.length < 8) return setMsg('パスワードは8文字以上にしてください。')
+              void act(async () => (await cloud.changePassword(pw), setPwOpen(false)), 'パスワードを変えました')
+            }}
+          >
+            <input type="password" autoComplete="new-password" placeholder="新しいパスワード（8文字以上）" aria-label="新しいパスワード" value={pw} onChange={(e) => setPw(e.target.value)} />
+            <button className="main" type="submit" style={{ width: '100%' }}>
+              変える
+            </button>
+          </form>
+        )}
+        {msg && (
+          <p className="small" role="alert" style={{ color: 'var(--ng)' }}>
+            {msg}
+          </p>
+        )}
+        <div className="lst">
+          <button onClick={() => setAsk('out')}>
+            <span>ログアウト（別のアカウントに切りかえるとき）</span>
+            <span className="v">→</span>
+          </button>
+          <button onClick={() => setAsk('delete')}>
+            <span style={{ color: 'var(--ng)' }}>アカウントを削除</span>
+            <span className="v">→</span>
+          </button>
+        </div>
+        {ask === 'out' && (
+          <Confirm
+            title="ログアウトしますか？"
+            body="進み具合はサーバーに保存してあるので、もう一度ログインすればもどります。別の人がこの端末を使えるように、この端末の進み具合は消えます。"
+            ok="ログアウト"
+            onCancel={() => setAsk(null)}
+            onOk={() => (setAsk(null), void act(() => cloud.signOut(), 'ログアウトしました'))}
+          />
+        )}
+        {ask === 'delete' && (
+          <Confirm
+            title="アカウントを削除しますか？"
+            body="サーバーに保存した進み具合と、メールアドレス・ユーザーIDがすべて消えます。元にもどせません。この端末の進み具合は、ゲストとして残ります。"
+            ok="次へ"
+            danger
+            onCancel={() => setAsk(null)}
+            onOk={() => setAsk('delete2')}
+          />
+        )}
+        {ask === 'delete2' && (
+          <Confirm
+            title="本当に削除しますか？"
+            body={`${acc.email} のアカウントを削除します。`}
+            ok="削除する"
+            danger
+            onCancel={() => setAsk(null)}
+            onOk={() => (setAsk(null), void act(() => cloud.deleteAccount(), 'アカウントを削除しました'))}
+          />
+        )}
+        {toast}
+      </>
+    )
   return (
     <>
       <TopBar title="アカウント" back={{ name: 'settings' }} />
       <div className="card">
         <span className="sub small">状態</span>
         <br />
-        <b>ゲスト（この端末だけに保存）</b>
+        <b>{acc.state === 'loading' ? '確かめています…' : 'ゲスト（この端末だけに保存）'}</b>
       </div>
-      <p className="sub">
-        アカウントを作ると、機種変更してもログインするだけで進み具合がもどります。今のゲストの進み具合は、登録したときにそのまま引き継がれます。メールアドレスとパスワードで登録し、確認は6けたの番号で行う予定です。
-      </p>
-      <div className="card small" style={{ lineHeight: 1.8 }}>
-        <b>準備中</b>
-        <br />
-        アカウント機能は、認証サービス（Supabase）とメール送信の準備ができたら使えるようになります。それまでは、ゲストのまま全部の機能が使えます。
-      </div>
-      <div className="row">
-        <button disabled>アカウントを作る</button>
-        <button disabled>ログイン</button>
-      </div>
-      <h3>登録したあとに使えるもの</h3>
-      <div className="lst small">
-        <div>
-          <span>ユーザーID・メールアドレスの確認</span>
-          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
+      <p className="sub">アカウントを作ると、機種変更してもログインするだけで進み具合がもどります。今のゲストの進み具合は、登録したときにそのまま引き継がれます。</p>
+      {acc.state === 'off' ? (
+        <>
+          <div className="card small" style={{ lineHeight: 1.8 }}>
+            <b>準備中</b>
+            <br />
+            アカウント機能は、認証サービス（Supabase）とメール送信の準備ができたら使えるようになります。それまでは、ゲストのまま全部の機能が使えます。
+          </div>
+          <div className="row">
+            <button disabled>アカウントを作る</button>
+            <button disabled>ログイン</button>
+          </div>
+        </>
+      ) : mode ? (
+        <div className="card">
+          <AuthFlow key={mode} mode={mode} onDone={() => (setMode(null), show('ログインしました'))} />
+          <button className="link-btn" onClick={() => setMode(null)}>
+            やめる
+          </button>
         </div>
-        <div>
-          <span>パスワードを変える</span>
-          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
+      ) : (
+        <div className="row">
+          <button className="main" onClick={() => setMode('signup')}>
+            アカウントを作る
+          </button>
+          <button onClick={() => setMode('login')}>ログイン</button>
         </div>
-        <div>
-          <span>ログアウト（別のアカウントに切りかえるとき）</span>
-          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
-        </div>
-        <div>
-          <span>アカウントを削除（確認つき。保存した進み具合も消えます）</span>
-          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
-        </div>
-      </div>
-      <p className="fine">ストアの決まりで、アプリの中からアカウントを削除できるようにする必要があります。</p>
+      )}
+      <p className="fine">ログインすると、ユーザーIDの確認・パスワードの変更・ログアウト・アカウントの削除ができます。</p>
+      {toast}
     </>
   )
 }

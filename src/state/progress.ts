@@ -1,4 +1,4 @@
-// 進み具合と設定をブラウザ（localStorage）に保存する。サーバーには何も送らない。
+// 進み具合と設定をブラウザ（localStorage）に保存する。ログインしているときは cloud.ts がサーバーにも保存する。
 import { useCallback, useSyncExternalStore } from 'react'
 
 /** 復習にためる問題。ランダムな問題は「種（seed）」を保存して同じ問題を作り直す */
@@ -45,7 +45,7 @@ export type Settings = {
 export const TERMS_VERSION = 1
 const KEY = 'colorstudy-progress-v1'
 const SKEY = 'colorstudy-settings-v1'
-const empty = (): Progress => ({
+export const empty = (): Progress => ({
   lessonDone: {},
   quizBest: {},
   stars: {},
@@ -60,9 +60,17 @@ const defaultSettings = (): Settings => ({ agreedTerms: 0, sound: true, grade: 3
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x)
 
 function load(): Progress {
+  try {
+    return sanitizeProgress(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
+  } catch {
+    return empty()
+  }
+}
+
+/** 外から来たデータ（localStorage・サーバー）を、正しい形の進み具合にする。おかしな値は捨てる */
+export function sanitizeProgress(d: unknown): Progress {
   const p = empty()
   try {
-    const d = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (!isObj(d)) return p
     for (const k of ['lessonDone', 'notes', 'learnedColors'] as const)
       for (const [id, v] of Object.entries(isObj(d[k]) ? d[k] : {})) if (v === true) p[k][id] = true
@@ -79,9 +87,16 @@ function load(): Progress {
 }
 
 function loadSettings(): Settings {
+  try {
+    return sanitizeSettings(JSON.parse(localStorage.getItem(SKEY) ?? 'null'))
+  } catch {
+    return defaultSettings()
+  }
+}
+
+export function sanitizeSettings(d: unknown): Settings {
   const s = defaultSettings()
   try {
-    const d = JSON.parse(localStorage.getItem(SKEY) ?? 'null')
     if (!isObj(d)) return s
     if (typeof d.agreedTerms === 'number') s.agreedTerms = d.agreedTerms
     if (typeof d.sound === 'boolean') s.sound = d.sound
@@ -164,12 +179,19 @@ export const progress = {
     set({ ...state, palettes: [{ ...p, id: Math.random().toString(36).slice(2, 10), at: Date.now() }, ...state.palettes] }),
   removePalette: (id: string) => set({ ...state, palettes: state.palettes.filter((p) => p.id !== id) }),
   reset: () => set(empty()),
+  /** まるごと置きかえる（サーバーの進み具合と合わせたあとなど） */
+  replace: (p: Progress) => set(p),
 }
 
 export const settings = {
   get: () => settingsState,
   update: (patch: Partial<Settings>) => {
     settingsState = { ...settingsState, ...patch }
+    save(SKEY, settingsState)
+    emit()
+  },
+  replace: (s: Settings) => {
+    settingsState = s
     save(SKEY, settingsState)
     emit()
   },

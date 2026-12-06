@@ -4,6 +4,8 @@ import { href } from '../router'
 import { settings, TERMS_VERSION, useSettings } from '../state/progress'
 import { sfx } from '../state/sound'
 import { TermsBody } from './Settings'
+import { AuthFlow } from './Auth'
+import { cloudEnabled } from '../state/cloud'
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from '../meta'
 
 /** 起動したときのタイトル画面。どこかをタップすると始まる */
@@ -48,19 +50,23 @@ export function Consent() {
             </button>
             <h1>{view === 'signup' ? 'アカウントを作る' : 'ログイン'}</h1>
           </div>
-          <p className="sub">
-            {view === 'signup'
-              ? 'メールアドレスとパスワードで登録します。メールに届く6けたの番号で確認します。'
-              : '前のスマホで登録したメールアドレスとパスワードでログインすると、進み具合がもどります。'}
-          </p>
-          <input type="email" placeholder="メールアドレス" disabled aria-label="メールアドレス" />
-          <input placeholder="パスワード（8文字以上）" disabled aria-label="パスワード" />
-          <div className="card small" style={{ lineHeight: 1.8 }}>
-            <b>準備中</b>
-            <br />
-            アカウント機能は、認証サービスの準備ができたら使えるようになります。今はゲストではじめて、あとから「設定 → アカウント」で登録できます。ゲストの進み具合は、登録したときにそのまま引き継がれます。
-          </div>
-          <button className="main go" onClick={guest}>
+          {cloudEnabled ? (
+            <AuthFlow key={view} mode={view} onDone={guest} />
+          ) : (
+            <>
+              <p className="sub">
+                {view === 'signup'
+                  ? 'メールアドレスとパスワードで登録します。メールに届く6けたの番号で確認します。'
+                  : '前のスマホで登録したメールアドレスとパスワードでログインすると、進み具合がもどります。'}
+              </p>
+              <div className="card small" style={{ lineHeight: 1.8 }}>
+                <b>準備中</b>
+                <br />
+                アカウント機能は、認証サービスの準備ができたら使えるようになります。今はゲストではじめて、あとから「設定 → アカウント」で登録できます。ゲストの進み具合は、登録したときにそのまま引き継がれます。
+              </div>
+            </>
+          )}
+          <button className="go" onClick={guest}>
             ゲストではじめる
           </button>
         </div>

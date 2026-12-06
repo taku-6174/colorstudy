@@ -1,4 +1,5 @@
 import type { Unit } from './types'
+import { EXTRA_QUIZ } from './extraQuiz'
 import { rolesUnit } from './units/roles'
 import { seeingUnit } from './units/seeing'
 import { eyeUnit } from './units/eye'
@@ -27,10 +28,13 @@ import { toneUnit } from './units/tone'
 function asGrade2(u: Unit): Unit {
   return { ...u, id: `${u.id}2`, grade: 2, games: u.games.map((g) => ({ ...g, id: `${g.id}2` })) }
 }
-const UNITS3: Unit[] = [rolesUnit, seeingUnit, eyeUnit, lightingUnit, mixingUnit, attributesUnit, pccsUnit, psychUnit, contrastUnit, harmonyBasicsUnit, hueSchemeUnit, toneUnit, hueToneUnit, techniquesUnit, imageUnit, fashionUnit, interiorUnit, interiorCoordUnit, interiorPsychUnit, colorNamesUnit]
+/** 追加の確認テスト（extraQuiz.ts）を足す */
+const withExtra = (u: Unit): Unit => ({ ...u, quiz: [...u.quiz, ...(EXTRA_QUIZ[u.id] ?? [])] })
+
+const UNITS3: Unit[] = [rolesUnit, seeingUnit, eyeUnit, lightingUnit, mixingUnit, attributesUnit, pccsUnit, psychUnit, contrastUnit, harmonyBasicsUnit, hueSchemeUnit, toneUnit, hueToneUnit, techniquesUnit, imageUnit, fashionUnit, interiorUnit, interiorCoordUnit, interiorPsychUnit, colorNamesUnit].map(withExtra)
 /** 2級の「3級の範囲」に置く写し */
 const COPIES3 = UNITS3.map(asGrade2)
-const UNITS2: Unit[] = [g2RolesUnit, g2CudUnit, g2TheoryUnit, g2LightUnit, g2VisualUnit, g2IllumUnit, g2MunsellUnit, g2IllusionUnit, g2PrefUnit, g2HarmonyUnit, g2NaturalUnit, g2NatureUnit, g2TechUnit, g2ImageUnit, g2VisDesignUnit, g2MediaUnit, g2FashionUnit, g2InteriorUnit, g2IntCoordUnit, g2IntElemUnit, g2IntStyleUnit, g2LandUnit, g2LocalUnit, g2LandBasicsUnit, g2LandDesignUnit, g2NamesUnit]
+const UNITS2: Unit[] = [g2RolesUnit, g2CudUnit, g2TheoryUnit, g2LightUnit, g2VisualUnit, g2IllumUnit, g2MunsellUnit, g2IllusionUnit, g2PrefUnit, g2HarmonyUnit, g2NaturalUnit, g2NatureUnit, g2TechUnit, g2ImageUnit, g2VisDesignUnit, g2MediaUnit, g2FashionUnit, g2InteriorUnit, g2IntCoordUnit, g2IntElemUnit, g2IntStyleUnit, g2LandUnit, g2LocalUnit, g2LandBasicsUnit, g2LandDesignUnit, g2NamesUnit].map(withExtra)
 
 export const UNITS: Unit[] = [...UNITS3, ...UNITS2, ...COPIES3]
 export const findUnit = (id: string) => UNITS.find((u) => u.id === id)

@@ -119,11 +119,23 @@ describe('3級と同じ内容のパート', () => {
     const u2 = findUnit('pccs2')!
     expect(partRate(u2, progress.get())).toBe(0)
     progress.finishLesson('pccs')
-    progress.recordQuiz('pccs', 4)
+    const need = Math.ceil(findUnit('pccs')!.quiz.length * 0.6)
+    progress.recordQuiz('pccs', need - 1)
     expect(doneIn3('pccs', progress.get())).toBe(false)
-    progress.recordQuiz('pccs', 5)
+    progress.recordQuiz('pccs', need)
     expect(doneIn3('pccs', progress.get())).toBe(true)
     expect(partRate(u2, progress.get())).toBe(1)
+  })
+})
+
+describe('確認テストの問題', () => {
+  it('案内する解説ページが実在し、選択肢に重複がない', () => {
+    for (const u of UNITS)
+      for (const q of u.quiz) {
+        if (q.page != null) expect(q.page, `${u.id}: ${q.q}`).toBeLessThan(u.lesson.length)
+        expect(new Set(q.choices).size, `${u.id}: ${q.q}`).toBe(q.choices.length)
+        expect(q.answer).toBeLessThan(q.choices.length)
+      }
   })
 })
 

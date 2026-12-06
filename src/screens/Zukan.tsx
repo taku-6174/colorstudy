@@ -53,16 +53,6 @@ export function Zukan() {
           はじめる
         </a>
       </div>
-      <div className="card link">
-        <span>
-          <b>系統色名もいっしょに</b>
-          <br />
-          <span className="sub small">色名から系統色名を答える問題もまぜる</span>
-        </span>
-        <a className="btn" href={href({ name: 'zukanQuiz', grade, kei: true })}>
-          はじめる
-        </a>
-      </div>
       <p className="sub small">
         覚えた色 {learned} / {namesOf(grade).length}
       </p>
@@ -127,9 +117,9 @@ function NameDetail({ x, onClose }: { x: ColorName; onClose: () => void }) {
 }
 
 const QN = 10
-type ZQ = { target: ColorName; options: ColorName[]; answer: number; mode: 'toName' | 'toColor' | 'toKei' }
+type ZQ = { target: ColorName; options: ColorName[]; answer: number; mode: 'toName' | 'toColor' }
 
-function makeQuiz(grade: 3 | 2, kei: boolean): ZQ[] {
+function makeQuiz(grade: 3 | 2): ZQ[] {
   const p = progress.get()
   const pool = namesOf(grade)
   // 覚えていない色と、前にまちがえた色を多めに
@@ -137,25 +127,15 @@ function makeQuiz(grade: 3 | 2, kei: boolean): ZQ[] {
   const bag = shuffle(pool.flatMap((x) => Array(weight(x)).fill(x) as ColorName[]))
   const picked: ColorName[] = []
   for (const x of bag) if (!picked.includes(x) && picked.length < QN) picked.push(x)
-  const modes = shuffle(Array.from({ length: picked.length }, (_, i): ZQ['mode'] => (kei && i % 2 ? 'toKei' : 'toName')))
-  return picked.map((target, i) => {
-    const mode = modes[i]
-    if (mode === 'toKei') {
-      // 系統色名を選ぶ。同じ系統色名の色名は選択肢に入れない
-      const others: ColorName[] = []
-      for (const x of [...shuffle(similarNames(target, COLOR_NAMES, 8)), ...shuffle(pool)])
-        if (x.kei !== target.kei && !others.some((o) => o.kei === x.kei) && others.length < 3) others.push(x)
-      const options = shuffle([target, ...others])
-      return { target, options, answer: options.indexOf(target), mode }
-    }
+  return picked.map((target) => {
     const near = similarNames(target, COLOR_NAMES, 6)
     const options = shuffle([target, ...shuffle(near).slice(0, 3)])
-    return { target, options, answer: options.indexOf(target), mode }
+    return { target, options, answer: options.indexOf(target), mode: 'toName' as const }
   })
 }
 
-export function ZukanQuiz({ grade, kei }: { grade: 3 | 2; kei: boolean }) {
-  const [qs, setQs] = useState(() => makeQuiz(grade, kei))
+export function ZukanQuiz({ grade }: { grade: 3 | 2 }) {
+  const [qs, setQs] = useState(() => makeQuiz(grade))
   const [n, setN] = useState(0)
   const [picked, setPicked] = useState<number | null>(null)
   const [correct, setCorrect] = useState(0)
@@ -181,7 +161,7 @@ export function ZukanQuiz({ grade, kei }: { grade: 3 | 2; kei: boolean }) {
           <button
             className="main"
             onClick={() => {
-              setQs(makeQuiz(grade, kei))
+              setQs(makeQuiz(grade))
               setN(0)
               setPicked(null)
               setCorrect(0)
@@ -207,7 +187,7 @@ export function ZukanQuiz({ grade, kei }: { grade: 3 | 2; kei: boolean }) {
     <>
       <TopBar title={`色名クイズ ${grade}級`} back={{ name: 'zukan' }} />
       <p className="sub small">
-        {n + 1} / {qs.length} ・ {q.mode === 'toName' ? '色 → 名前' : q.mode === 'toKei' ? '色名 → 系統色名' : '名前 → 色'}
+        {n + 1} / {qs.length} ・ 色 → 名前
       </p>
       <ColorNameQ key={optsKey} q={q} picked={picked} onPick={choose} />
       {answered && (
@@ -246,24 +226,6 @@ export function ColorNameQ({ q, picked, onPick }: { q: Pick<ZQ, 'target' | 'opti
 function ColorNameBody({ q, picked, onSel }: { q: Pick<ZQ, 'target' | 'options' | 'answer' | 'mode'>; picked: number | null; onSel: (i: number) => void }) {
   const answered = picked != null
   const mc = useMark()
-  if (q.mode === 'toKei')
-    return (
-      <>
-        <div className="big-sw" style={{ background: q.target.hex }} />
-        <p className="q">
-          <b>{q.target.name}</b>
-          {q.target.yomi && <span className="sub small">（{q.target.yomi}）</span>} の系統色名は？
-        </p>
-        <div className="choices">
-          {q.options.map((o, i) => (
-            <button key={o.name} className={mc(answered, i, q.answer, picked)} disabled={answered} onClick={() => onSel(i)}>
-              <span>{o.kei}</span>
-              <Mark answered={answered} i={i} answer={q.answer} picked={picked} />
-            </button>
-          ))}
-        </div>
-      </>
-    )
   if (q.mode === 'toName')
     return (
       <>

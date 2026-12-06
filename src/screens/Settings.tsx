@@ -184,6 +184,26 @@ export function Account() {
         <button disabled>アカウントを作る</button>
         <button disabled>ログイン</button>
       </div>
+      <h3>登録したあとに使えるもの</h3>
+      <div className="lst small">
+        <div>
+          <span>ユーザーID・メールアドレスの確認</span>
+          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
+        </div>
+        <div>
+          <span>パスワードを変える</span>
+          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
+        </div>
+        <div>
+          <span>ログアウト（別のアカウントに切りかえるとき）</span>
+          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
+        </div>
+        <div>
+          <span>アカウントを削除（確認つき。保存した進み具合も消えます）</span>
+          <b className="sub" style={{ whiteSpace: 'nowrap' }}>準備中</b>
+        </div>
+      </div>
+      <p className="fine">ストアの決まりで、アプリの中からアカウントを削除できるようにする必要があります。</p>
     </>
   )
 }

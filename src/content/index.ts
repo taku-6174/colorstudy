@@ -1,4 +1,9 @@
 import type { Unit } from './types'
+import { rolesUnit } from './units/roles'
+import { seeingUnit } from './units/seeing'
+import { eyeUnit } from './units/eye'
+import { lightingUnit } from './units/lighting'
+import { mixingUnit } from './units/mixing'
 import { attributesUnit } from './units/attributes'
 import { contrastUnit } from './units/contrast'
 import { pccsUnit } from './units/pccs'
@@ -15,7 +20,7 @@ function asGrade2(u: Unit): Unit {
 const attributes2 = asGrade2(attributesUnit)
 const pccs2 = asGrade2(pccsUnit)
 
-export const UNITS: Unit[] = [attributesUnit, pccsUnit, toneUnit, contrastUnit, attributes2, pccs2]
+export const UNITS: Unit[] = [rolesUnit, seeingUnit, eyeUnit, lightingUnit, mixingUnit, attributesUnit, pccsUnit, toneUnit, contrastUnit, attributes2, pccs2]
 export const findUnit = (id: string) => UNITS.find((u) => u.id === id)
 
 /**
@@ -37,15 +42,15 @@ export type Chapter = { no: number; title: string; parts: PartRef[] }
  */
 export const GRADES: Record<3 | 2, Chapter[]> = {
   3: [
-    { no: 1, title: '色のはたらき', parts: [{ title: '色のはたらき', sub: '' }] },
+    { no: 1, title: '色のはたらき', parts: [{ title: '色のはたらき', sub: '見分ける・知らせる・気持ちを伝える、安全色', unit: 'roles' }] },
     {
       no: 2,
       title: '光と色',
       parts: [
-        { title: '色はなぜ見えるのか？', sub: '光とは何だろう・光の性質と色' },
-        { title: '眼のしくみ', sub: '色を見る眼のしくみ・網膜における光の処理' },
-        { title: '照明と色の見え方', sub: '' },
-        { title: '混色', sub: '混色とは何か？・加法混色・減法混色・混色を応用した身近な例' },
+        { title: '色はなぜ見えるのか？', sub: '光とは何だろう・光の性質と色', unit: 'seeing' },
+        { title: '眼のしくみ', sub: '色を見る眼のしくみ・網膜における光の処理', unit: 'eye' },
+        { title: '照明と色の見え方', sub: '光源の違い・演色性・色順応', unit: 'lighting' },
+        { title: '混色', sub: '混色とは何か？・加法混色・減法混色・混色を応用した身近な例', unit: 'mixing' },
       ],
     },
     {

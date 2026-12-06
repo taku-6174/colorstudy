@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Talk, TopBar, Verdict } from '../components/ui'
 import { findUnit } from '../content'
-import { COLOR_NAMES, findName, similarNames } from '../content/colorNames'
+import { COLOR_NAMES, findName, pairText, similarNames } from '../content/colorNames'
 import { makeRound, type RoundKind } from '../game/rounds'
 import { shuffle } from '../game/random'
 import { href } from '../router'
@@ -99,7 +99,7 @@ function Item({ it, picked, onPick }: { it: ReviewItem; picked: number | null; o
         <>
           <Verdict ok={picked === q.q.answer} />
           <Talk who="towa">
-            <b>{q.q.target.name}</b>（{q.q.target.yomi}）。{q.q.target.note}
+            {pairText(q.q.target)}。
           </Talk>
         </>
       )}

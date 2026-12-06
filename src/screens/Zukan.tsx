@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { hexToRgb, rgb255, rgbToCmyk } from '../color/convert'
 import { nearestPccs } from '../color/analyze'
 import { label } from '../color/pccs'
-import { AnswerButton, Mark, Review, SelCtx, Seg, TabBar, Talk, TopBar, useMark, useSel, Verdict } from '../components/ui'
-import { COLOR_NAMES, namesOf, similarNames, type ColorName } from '../content/colorNames'
+import { AnswerButton, Mark, SelCtx, Seg, TabBar, Talk, TopBar, useMark, useSel, Verdict } from '../components/ui'
+import { COLOR_NAMES, namesOf, pairText, similarNames, type ColorName } from '../content/colorNames'
 import { shuffle } from '../game/random'
 import { href } from '../router'
 import { progress, settings, useProgress, useSettings } from '../state/progress'
@@ -15,7 +15,7 @@ export function Zukan() {
   const grade = s.grade
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<ColorName | null>(null)
-  const list = namesOf(grade).filter((x) => !q || x.name.includes(q) || x.yomi.includes(q))
+  const list = namesOf(grade).filter((x) => !q || x.name.includes(q) || x.yomi.includes(q) || x.kei.includes(q))
   const learned = namesOf(grade).filter((x) => p.learnedColors[x.name]).length
   return (
     <>
@@ -42,7 +42,7 @@ export function Zukan() {
           [2, '2級の色名'],
         ]}
       />
-      <input type="search" placeholder="色の名前・読みでさがす" value={q} onChange={(e) => setQ(e.target.value)} aria-label="色の名前をさがす" />
+      <input type="search" placeholder="色名・読み・系統色名でさがす" value={q} onChange={(e) => setQ(e.target.value)} aria-label="色の名前をさがす" />
       <div className="card link">
         <span>
           <b>ランダムで出題</b>
@@ -63,13 +63,12 @@ export function Zukan() {
             {x.name}
             {p.learnedColors[x.name] && <span style={{ color: 'var(--ok)' }}> ✓</span>}
             <br />
-            <span className="r">{x.yomi}</span>
+            <span className="r">{x.kei}</span>
           </button>
         ))}
       </div>
       {!list.length && <p className="sub">見つかりませんでした。</p>}
-      <Review note="色名の級の割り振りは仮。色の値は一般に知られた近似" />
-      <p className="fine">色は画面表示用の近似です。端末によって見え方が変わります。</p>
+      <p className="fine">上が慣用色名、下が系統色名です。系統色名とマンセル値は JIS Z 8102 によります。色はマンセル値から計算した画面表示用の近似で、端末によって見え方が変わります。</p>
       {open && <NameDetail x={open} onClose={() => setOpen(null)} />}
       <TabBar on="zukan" />
     </>
@@ -84,10 +83,18 @@ function NameDetail({ x, onClose }: { x: ColorName; onClose: () => void }) {
         <div className="big-sw" style={{ background: x.hex, height: 120 }} />
         <h2 style={{ marginBottom: 0 }}>{x.name}</h2>
         <p className="sub small">
-          {x.yomi} ・ {x.kind === '和' ? '和名' : '外来色名'} ・ {x.grade}級（仮）
+          {x.yomi ? `${x.yomi} ・ ` : ''}
+          {x.kind === '和' ? '和名' : '外来色名'} ・ {x.grade}級
         </p>
-        <p className="small">{x.note}</p>
         <div className="lst small">
+          <div>
+            <span>系統色名</span>
+            <b>{x.kei}</b>
+          </div>
+          <div>
+            <span>マンセル値（JIS）</span>
+            <b>{x.munsell}</b>
+          </div>
           <div>
             <span>カラーコード</span>
             <b className="mono">{x.hex.toUpperCase()}</b>
@@ -115,7 +122,7 @@ function NameDetail({ x, onClose }: { x: ColorName; onClose: () => void }) {
 }
 
 const QN = 10
-type ZQ = { target: ColorName; options: ColorName[]; answer: number; mode: 'toName' | 'toColor' }
+type ZQ = { target: ColorName; options: ColorName[]; answer: number; mode: 'toName' | 'toColor' | 'toKei' }
 
 function makeQuiz(grade: 3 | 2): ZQ[] {
   const p = progress.get()
@@ -125,10 +132,20 @@ function makeQuiz(grade: 3 | 2): ZQ[] {
   const bag = shuffle(pool.flatMap((x) => Array(weight(x)).fill(x) as ColorName[]))
   const picked: ColorName[] = []
   for (const x of bag) if (!picked.includes(x) && picked.length < QN) picked.push(x)
+  const modes = shuffle(Array.from({ length: picked.length }, (_, i) => (['toName', 'toColor', 'toKei'] as const)[i % 3]))
   return picked.map((target, i) => {
+    const mode = modes[i]
+    if (mode === 'toKei') {
+      // 系統色名を選ぶ。同じ系統色名の色名は選択肢に入れない
+      const others: ColorName[] = []
+      for (const x of [...shuffle(similarNames(target, COLOR_NAMES, 8)), ...shuffle(pool)])
+        if (x.kei !== target.kei && !others.some((o) => o.kei === x.kei) && others.length < 3) others.push(x)
+      const options = shuffle([target, ...others])
+      return { target, options, answer: options.indexOf(target), mode }
+    }
     const near = similarNames(target, COLOR_NAMES, 6)
     const options = shuffle([target, ...shuffle(near).slice(0, 3)])
-    return { target, options, answer: options.indexOf(target), mode: i % 2 ? 'toColor' : 'toName' }
+    return { target, options, answer: options.indexOf(target), mode }
   })
 }
 
@@ -185,14 +202,14 @@ export function ZukanQuiz({ grade }: { grade: 3 | 2 }) {
     <>
       <TopBar title={`色名クイズ ${grade}級`} back={{ name: 'zukan' }} />
       <p className="sub small">
-        {n + 1} / {qs.length} ・ {q.mode === 'toName' ? '色 → 名前' : '名前 → 色'}
+        {n + 1} / {qs.length} ・ {q.mode === 'toName' ? '色 → 名前' : q.mode === 'toKei' ? '色名 → 系統色名' : '名前 → 色'}
       </p>
       <ColorNameQ key={optsKey} q={q} picked={picked} onPick={choose} />
       {answered && (
         <>
           <Verdict ok={picked === q.answer} />
           <Talk who="towa">
-            <b>{q.target.name}</b>（{q.target.yomi}）。{q.target.note}
+            {pairText(q.target)}。
           </Talk>
           <button
             className="main go"
@@ -224,6 +241,24 @@ export function ColorNameQ({ q, picked, onPick }: { q: Pick<ZQ, 'target' | 'opti
 function ColorNameBody({ q, picked, onSel }: { q: Pick<ZQ, 'target' | 'options' | 'answer' | 'mode'>; picked: number | null; onSel: (i: number) => void }) {
   const answered = picked != null
   const mc = useMark()
+  if (q.mode === 'toKei')
+    return (
+      <>
+        <div className="big-sw" style={{ background: q.target.hex }} />
+        <p className="q">
+          <b>{q.target.name}</b>
+          {q.target.yomi && <span className="sub small">（{q.target.yomi}）</span>} の系統色名は？
+        </p>
+        <div className="choices">
+          {q.options.map((o, i) => (
+            <button key={o.name} className={mc(answered, i, q.answer, picked)} disabled={answered} onClick={() => onSel(i)}>
+              <span>{o.kei}</span>
+              <Mark answered={answered} i={i} answer={q.answer} picked={picked} />
+            </button>
+          ))}
+        </div>
+      </>
+    )
   if (q.mode === 'toName')
     return (
       <>

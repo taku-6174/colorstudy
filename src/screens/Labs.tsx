@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { hexToRgb, rgbToHex, type RGB } from '../color/convert'
 import { CVD_INFO, HARD_TO_TELL_DE, nearestPccs, simulateCvd, type CvdType } from '../color/analyze'
 import { deltaE } from '../color/convert'
-import { M_CHROMAS, M_HUE_NAMES, M_HUES, M_VALUES, munsellNotation, munsellToRgb, type MHue } from '../color/munsell'
-import { chrom, hueDistance, hueRelation, HUES, label, normHue, TONES, toCss, toRgb, type PColor } from '../color/pccs'
+import { M_CHROMAS, M_HUE_NAMES, M_HUES, M_VALUES, munsellNotation, munsellRep, munsellToRgb, type MHue } from '../color/munsell'
+import { ACH_IDS, chrom, hueDistance, hueRelation, HUES, label, normHue, TONE_IDS, TONES, toCss, toRgb, type PColor } from '../color/pccs'
 import { HuePicker, MiniSw, Review, Seg, Talk, ToneMap, TopBar } from '../components/ui'
 import { href, type LabId } from '../router'
 import { useProgress } from '../state/progress'
@@ -52,7 +52,16 @@ export function Lab({ lab, arg }: { lab: LabId; arg?: string }) {
 }
 
 // ---------- 色相環 ----------
-type HueMode = 'comp' | 'similar' | 'contrast'
+type HueMode = 'same' | 'adj' | 'similar' | 'mid' | 'contrast' | 'comp'
+/** 解説（色相配色）の表と同じ区切り */
+const HUE_MODES: Record<HueMode, { name: string; range: [number, number]; text: string }> = {
+  same: { name: '同一', range: [0, 0], text: '色相差0。同じ色相で、トーン（明るさ・鮮やかさ）だけを変えた配色になる。' },
+  adj: { name: '隣接', range: [1, 1], text: '色相差1。色相環でとなりどうし。とてもなじむ。' },
+  similar: { name: '類似', range: [2, 3], text: '色相差2〜3。近い色相どうしで、まとまりやすい。' },
+  mid: { name: '中差', range: [4, 7], text: '色相差4〜7。近くも遠くもない、中くらいの違い。' },
+  contrast: { name: '対照', range: [8, 10], text: '色相差8〜10。違いが大きく、メリハリが出る。' },
+  comp: { name: '補色', range: [11, 12], text: '色相差11〜12。いちばん違いが大きい。真向かい（差12）が補色。' },
+}
 const PRIMARIES: Record<string, { name: string; hues: number[]; note: string }> = {
   psy: { name: '心理四原色', hues: [2, 8, 12, 18], note: '赤・黄・緑・青。ほかの色が混ざって見えない色' },
   light: { name: '色光の三原色', hues: [3, 12, 19], note: '光を重ねて色を作るもと（R・G・B）' },
@@ -65,16 +74,18 @@ function HueLab() {
   const [prim, setPrim] = useState<string | null>(null)
   const lit = (h: number) => {
     const d = hueDistance(hue, h)
-    if (mode === 'comp') return d === 12
-    if (mode === 'similar') return d >= 1 && d <= 3
-    return d >= 8 && d <= 10
+    const [lo, hi] = HUE_MODES[mode].range
+    return d >= lo && d <= hi
   }
   const cx = 150
-  const cy = 140
+  const cy = 152
   const R = 128
   const r = 76
   const pt = (a: number, rr: number) => `${(cx + Math.cos(a) * rr).toFixed(1)} ${(cy + Math.sin(a) * rr).toFixed(1)}`
-  const ang = (i: number) => (i / 24) * Math.PI * 2 - Math.PI / 2
+  // 1番を時計の9時の位置に置き、時計回りに番号が増える
+  const ang = (i: number) => Math.PI + (i / 24) * Math.PI * 2
+  const seg = (i: number) =>
+    `M${pt(ang(i - 0.5), r)} L${pt(ang(i - 0.5), R)} A${R} ${R} 0 0 1 ${pt(ang(i + 0.5), R)} L${pt(ang(i + 0.5), r)} A${r} ${r} 0 0 0 ${pt(ang(i - 0.5), r)}Z`
   const info = HUES[hue - 1]
   const comp = HUES[normHue(hue + 12) - 1]
   return (
@@ -83,32 +94,26 @@ function HueLab() {
         label="関係"
         value={mode}
         onPick={setMode}
-        items={[
-          ['comp', '補色'],
-          ['similar', '類似'],
-          ['contrast', '対照'],
-        ]}
+        items={(Object.keys(HUE_MODES) as HueMode[]).map((k) => [k, HUE_MODES[k].name])}
       />
-      <svg viewBox="0 0 300 280" style={{ width: '100%', display: 'block' }} role="img" aria-label="PCCSの24色相環">
+      <svg viewBox="0 0 300 304" style={{ width: '100%', display: 'block' }} role="img" aria-label="PCCSの24色相環">
         {HUES.map((h, i) => {
-          const on = h.no === hue
-          const l = lit(h.no)
           const p = prim ? PRIMARIES[prim].hues.includes(h.no) : false
           return (
             <g key={h.no} onClick={() => setHue(h.no)} style={{ cursor: 'pointer' }}>
-              <path
-                d={`M${pt(ang(i - 0.5), r)} L${pt(ang(i - 0.5), R)} A${R} ${R} 0 0 1 ${pt(ang(i + 0.5), R)} L${pt(ang(i + 0.5), r)} A${r} ${r} 0 0 0 ${pt(ang(i - 0.5), r)}Z`}
-                fill={toCss(chrom(h.no, 'v'))}
-                stroke={on || l ? 'var(--ink)' : 'var(--bg)'}
-                strokeWidth={on ? 4 : l ? 3 : 1.5}
-                opacity={prim && !p ? 0.25 : 1}
-              />
+              <path d={seg(i)} fill={toCss(chrom(h.no, 'v'))} stroke="var(--bg)" strokeWidth={1.5} opacity={prim && !p ? 0.25 : 1} />
               <text x={cx + Math.cos(ang(i)) * (R + 10)} y={cy + Math.sin(ang(i)) * (R + 10) + 3} textAnchor="middle" fontSize="8.5" fill="var(--sub)">
                 {h.no}
               </text>
             </g>
           )
         })}
+        {/* 囲み線はすべて同じ太さで、色の上にまとめて描く */}
+        {HUES.map((h, i) =>
+          lit(h.no) || h.no === hue ? (
+            <path key={`o${h.no}`} d={seg(i)} fill="none" stroke="var(--ink)" strokeWidth={h.no === hue ? 2.5 : 2} strokeLinejoin="round" pointerEvents="none" />
+          ) : null,
+        )}
         {mode === 'comp' && (
           <line
             x1={cx + Math.cos(ang(hue - 1)) * (r - 4)}
@@ -127,25 +132,16 @@ function HueLab() {
         </text>
       </svg>
       <div className="card small">
+        <b>{HUE_MODES[mode].name}色相</b>: {HUE_MODES[mode].text}
         {mode === 'comp' && (
           <>
-            <b>補色</b>: 色相環で向かい合う色。{info.no}:{info.sym} の補色は <b>{comp.no}:{comp.sym}（{comp.name}）</b>。
-          </>
-        )}
-        {mode === 'similar' && (
-          <>
-            <b>類似色相</b>: 色相差が小さい（となり〜3つ先）色どうし。まとまりやすい。
-          </>
-        )}
-        {mode === 'contrast' && (
-          <>
-            <b>対照色相</b>: 色相差が大きい（8〜10）色どうし。メリハリが出る。
+            {' '}
+            {info.no}:{info.sym} の補色は <b>{comp.no}:{comp.sym}（{comp.name}）</b>。
           </>
         )}
         <br />
         <span className="sub">色相をタップすると切りかわる。</span>
       </div>
-      <Review note="色相差の区切り（類似2〜3、対照8〜10 など）と、三原色の位置" />
       <h3>原色の位置を重ねる</h3>
       <Seg
         label="原色"
@@ -195,8 +191,86 @@ function ToneLab() {
           <span className="sub mono">{toCss(c).toUpperCase()}</span>
         </div>
       </div>
+      <h3>トーンの明度・彩度の領域</h3>
+      <ToneRegions kind="area" />
+      <p className="sub small">縦が明度、横が彩度。たとえば p は高明度・低彩度、dp は低明度・高彩度。</p>
+      <h3>純色・明清色・暗清色・中間色</h3>
+      <ToneRegions kind="group" />
+      <p className="sub small">有彩色のトーンは12。純色（v）、白を混ぜた明清色、黒を混ぜた暗清色、灰色を混ぜた中間色に分けられる。無彩色は W・ltGy・mGy・dkGy・Bk。</p>
       <p className="fine">トーンの名前・グループ・イメージ語はアプリ独自の言い回しです。色は画面用の近似です。</p>
     </>
+  )
+}
+
+/** トーンの領域を点線で分けた図（色は使わず、丸と文字だけ） */
+function ToneRegions({ kind }: { kind: 'area' | 'group' }) {
+  const group = kind === 'group'
+  const off = group ? 120 : 100
+  const X = (col: number) => off + [0, 55, 110, 172][col - 1]
+  // 行の境目（トーンの丸は2行ぶんの高さの真ん中）
+  const Y = (row: number) => 26 + row * 28
+  const rr = 20
+  const dot = { stroke: '#555', strokeWidth: 1.3, strokeDasharray: '3 3', fill: 'none' }
+  const T = (x: number, y: number, t: string, size = 11, weight = 400) => (
+    <text x={x} y={y + 4} textAnchor="middle" fontSize={size} fontWeight={weight} fill="#1b1b1d">
+      {t}
+    </text>
+  )
+  const xL = off - 30
+  const c2r = X(2) + 27
+  const c3l = X(3) - 27
+  const c3r = X(3) + 31
+  const xEnd = X(4) + 30
+  const achY = [54, 96, 138, 180, 222]
+  return (
+    <svg viewBox={`0 0 ${group ? 340 : 310} 280`} style={{ width: '100%', display: 'block' }} role="img" aria-label={group ? 'トーンの分類の図' : 'トーンの明度・彩度領域の図'}>
+      {/* 明るい側の境目 */}
+      <polyline points={`${xL},${Y(2)} ${c2r},${Y(2)} ${c3l},${Y(3)} ${group ? c3r : xEnd},${Y(3)}`} {...dot} />
+      {/* 暗い側の境目 */}
+      <polyline points={`${xL},${Y(6)} ${c2r},${Y(6)} ${c3l},${Y(5)} ${group ? c3r : xEnd},${Y(5)}`} {...dot} />
+      {group ? (
+        <>
+          {/* 純色（v）を囲む */}
+          <line x1={c3r} y1={Y(3)} x2={c3r} y2={Y(5)} {...dot} />
+          <line x1={c3r} y1={Y(3)} x2={xEnd + 8} y2={Y(3) - 10} {...dot} />
+          <line x1={c3r} y1={Y(5)} x2={xEnd + 8} y2={Y(5) + 10} {...dot} />
+          {/* 無彩色と有彩色の境目 */}
+          <line x1={xL - 6} y1={30} x2={xL - 6} y2={246} {...dot} />
+          {ACH_IDS.map((id, i) => (
+            <g key={id}>
+              <circle cx={44} cy={achY[i]} r={16} fill="#fff" stroke="#1b1b1d" strokeWidth="1" />
+              {T(44, achY[i], id, 10)}
+            </g>
+          ))}
+          {T(44, 262, '無彩色', 11, 700)}
+          {T(X(3), 40, '明清色', 11, 700)}
+          {T((X(1) + X(2)) / 2, Y(4), '中間色', 10, 700)}
+          {T(X(3) + 20, 246, '暗清色', 11, 700)}
+          {T(X(4), Y(3) - 24, '純色', 11, 700)}
+        </>
+      ) : (
+        <>
+          <line x1={X(1) + 27} y1={30} x2={X(1) + 27} y2={246} {...dot} />
+          <line x1={X(2) + 27} y1={30} x2={X(2) + 27} y2={246} {...dot} />
+          {T(36, Y(1), '高明度', 11, 700)}
+          {T(36, Y(4), '中明度', 11, 700)}
+          {T(36, Y(7), '低明度', 11, 700)}
+          {T(X(1), 268, '低彩度', 11, 700)}
+          {T(X(2), 268, '中彩度', 11, 700)}
+          {T((X(3) + X(4)) / 2, 268, '高彩度', 11, 700)}
+        </>
+      )}
+      {TONE_IDS.map((t) => {
+        // 2行ぶんの高さの真ん中に置く
+        const y = Y(TONES[t].row)
+        return (
+          <g key={t}>
+            <circle cx={X(TONES[t].col)} cy={y} r={rr} fill="#fff" stroke="#1b1b1d" strokeWidth="1" />
+            {T(X(TONES[t].col), y, t, 12)}
+          </g>
+        )
+      })}
+    </svg>
   )
 }
 
@@ -280,9 +354,10 @@ function kelvinToRgb(k: number): RGB {
   const b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231 * Math.log(t - 10) - 305.0447927307
   return [r, g, b].map((x) => Math.max(0, Math.min(255, x)) / 255) as RGB
 }
+/** 蛍光ランプ・LEDの光色（JIS Z 9112 の範囲の中ほどの値） */
 const LIGHTS: [number, string][] = [
-  [1900, 'ろうそく'],
   [2800, '電球色'],
+  [4200, '白色'],
   [5000, '昼白色'],
   [6500, '昼光色'],
 ]
@@ -313,7 +388,7 @@ function LightLab() {
       <p className="sub small" style={{ margin: '10px 0 2px' }}>
         光の色: {k}K（{LIGHTS.reduce((b, l) => (Math.abs(l[0] - k) < Math.abs(b[0] - k) ? l : b))[1]}に近い）
       </p>
-      <input type="range" min={1800} max={8000} step={100} value={k} onChange={(e) => setK(Number(e.target.value))} aria-label="色温度" />
+      <input type="range" min={2500} max={7500} step={100} value={k} onChange={(e) => setK(Number(e.target.value))} aria-label="色温度" />
       <div className="seg" style={{ marginTop: 6 }}>
         {LIGHTS.map(([kk, n]) => (
           <button key={kk} className={k === kk ? 'on' : ''} onClick={() => setK(kk)}>
@@ -333,7 +408,7 @@ function LightLab() {
           </div>
         ))}
       </div>
-      <Talk who="towa">色温度が低い光（電球色・ろうそく）は赤みが強く、高い光（昼光色）は青みがかる。同じ物でも、照らす光で見え方が変わるんだ。</Talk>
+      <Talk who="towa">蛍光ランプやLEDの光の色は、色温度の低い順に電球色・白色・昼白色・昼光色。低い光（電球色）は赤みが強く、高い光（昼光色）は青みがかる。同じ物でも、照らす光で見え方が変わるんだ。</Talk>
       <p className="fine">物の色に光の色を掛け合わせただけの簡単な図です（本物の分光の計算ではありません）。演色性・条件等色（メタメリズム）の説明は授業で扱います。</p>
     </>
   )
@@ -341,10 +416,15 @@ function LightLab() {
 
 // ---------- マンセル ----------
 function MunsellLab() {
-  const [hue, setHue] = useState<MHue>('G')
-  const [sel, setSel] = useState<[number, number] | null>([5, 8])
+  const [hue, setHueRaw] = useState<MHue>('G')
+  const [sel, setSel] = useState<[number, number] | null>([munsellRep('G').v, munsellRep('G').c])
+  // 色相を変えたら、その色相の代表色を選んだ状態にする
+  const setHue = (h: MHue) => {
+    setHueRaw(h)
+    setSel([munsellRep(h).v, munsellRep(h).c])
+  }
   const cell = (v: number, c: number) => munsellToRgb(hue, v, c)
-  const selInfo = sel ? cell(sel[0], sel[1]) : null
+  const selInfo = sel && (sel[1] === 0 || cell(sel[0], sel[1]).inGamut) ? cell(sel[0], sel[1]) : null
   return (
     <>
       <svg viewBox="0 0 300 220" style={{ width: '100%', display: 'block' }} role="img" aria-label="マンセルの10色相">
@@ -355,7 +435,7 @@ function MunsellLab() {
           const on = h === hue
           return (
             <g key={h} onClick={() => setHue(h)} style={{ cursor: 'pointer' }}>
-              <circle cx={x} cy={y} r={on ? 24 : 20} fill={rgbToHex(munsellToRgb(h, 5, 8).rgb)} stroke={on ? 'var(--ink)' : 'var(--bg)'} strokeWidth={on ? 3 : 2} />
+              <circle cx={x} cy={y} r={on ? 24 : 20} fill={rgbToHex(munsellRep(h).rgb)} stroke={on ? 'var(--ink)' : 'var(--bg)'} strokeWidth={on ? 3 : 2} />
               <text x={x} y={y + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill="#fff">
                 {h}
               </text>
@@ -418,7 +498,9 @@ function MunsellLab() {
         </div>
       )}
       <Talk who="towa">マンセルは「色相 明度/彩度」の順に書く。色相によって出せる彩度の範囲がちがうから、断面の形がでこぼこになるんだ。</Talk>
-      <Review note="マンセルの色は L*a*b* からの仮の近似（Munsell Renotation Data に差し替え予定）。断面の形はおおよそ" />
+      <p className="fine">
+        色は Munsell Renotation Data から計算した画面用の近似です。画面で出せない色のマスは空けています。色相環の丸は、各色相のよくある鮮やかな色（{M_HUES.map((h) => `5${h} ${munsellRep(h).v}/${munsellRep(h).c}`).join('・')}）です。
+      </p>
     </>
   )
 }

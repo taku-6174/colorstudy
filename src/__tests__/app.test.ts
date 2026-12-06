@@ -49,6 +49,7 @@ describe('色の変換', () => {
   it('マンセルの近似: 明度が高いほど明るく、強い彩度は画面の外になる色相がある', () => {
     expect(rgbToLab(munsellToRgb('R', 8, 2).rgb)[0]).toBeGreaterThan(rgbToLab(munsellToRgb('R', 3, 2).rgb)[0])
     expect(munsellToRgb('Y', 2, 14).inGamut).toBe(false)
+    expect(munsellToRgb('Y', 8, 10).inGamut).toBe(true)
   })
 })
 
@@ -85,7 +86,7 @@ describe('問題の作り方', () => {
       const w = makeRound('warmCool', seed % 5, seed)
       if (w.kind !== 'warmCool' || w.r.color.kind !== 'c') throw new Error()
       const hue = w.r.color.hue
-      expect(w.r.answer).toBe(hue >= 2 && hue <= 8 ? 0 : hue >= 14 && hue <= 18 ? 1 : 2)
+      expect(w.r.answer).toBe(hue <= 8 ? 0 : hue >= 13 && hue <= 19 ? 1 : 2)
       const a = makeRound('afterimage', seed % 5, seed)
       if (a.kind !== 'afterimage' || a.r.color.kind !== 'c') throw new Error()
       const right = a.r.choices[a.r.answer]

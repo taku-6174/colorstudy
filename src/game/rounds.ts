@@ -223,11 +223,11 @@ export function makeHueSchemeRound(difficulty: number, rng: Rng = Math.random): 
 }
 
 // ---------- 暖色・寒色・中性色 ----------
-// 境目の色相（1・9・13・19・20・21・24）は本によって分け方がゆれるので出さない
+// PCCSの色相番号で 1〜8 が暖色、13〜19 が寒色、それ以外（9〜12・20〜24）が中性色（本人の参考書に合わせた）
 export const WARM_COOL = ['暖色', '寒色', '中性色'] as const
-const WARM = [2, 3, 4, 5, 6, 7, 8]
-const COOL = [14, 15, 16, 17, 18]
-const NEUTRAL = [10, 11, 12, 22, 23]
+const WARM = [1, 2, 3, 4, 5, 6, 7, 8]
+const COOL = [13, 14, 15, 16, 17, 18, 19]
+const NEUTRAL = [9, 10, 11, 12, 20, 21, 22, 23, 24]
 export type WarmCoolRound = { color: PColor; answer: number }
 
 export function makeWarmCoolRound(difficulty: number, rng: Rng = Math.random): WarmCoolRound {

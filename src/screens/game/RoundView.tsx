@@ -489,7 +489,7 @@ function WarmCool({ round: { r }, picked, onPick }: P<'warmCool'>) {
         <>
           <Verdict ok={picked === r.answer} />
           <Talk who="towa">
-            この色は <b>{label(r.color)}</b>。赤・だいだい・黄は暖色、青緑・青・青紫は寒色、緑や紫は中性色。トーンが変わっても、色相で分ける。
+            この色は <b>{label(r.color)}</b>。PCCSの色相番号で1〜8（赤〜黄）が暖色、13〜19（青緑〜青）が寒色、それ以外（黄緑・緑・紫・赤紫）が中性色。トーンが変わっても、色相で分ける。
           </Talk>
         </>
       )}

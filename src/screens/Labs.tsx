@@ -111,11 +111,11 @@ function HueLab() {
         {/* 囲み線は色の上にまとめて描く。関係する色相は点線、選んでいる色相は白ふちつきの実線 */}
         {HUES.map((h, i) =>
           lit(h.no) && h.no !== hue ? (
-            <path key={`o${h.no}`} d={seg(i)} fill="none" stroke="var(--ink)" strokeWidth={2} strokeDasharray="5 3" strokeLinejoin="round" pointerEvents="none" />
+            <path key={`o${h.no}`} d={seg(i)} fill="none" stroke="var(--ink)" strokeWidth={1.3} strokeDasharray="4 2.5" strokeLinejoin="round" pointerEvents="none" />
           ) : null,
         )}
-        <path d={seg(hue - 1)} fill="none" stroke="#fff" strokeWidth={6} strokeLinejoin="round" pointerEvents="none" />
-        <path d={seg(hue - 1)} fill="none" stroke="var(--ink)" strokeWidth={3} strokeLinejoin="round" pointerEvents="none" />
+        <path d={seg(hue - 1)} fill="none" stroke="#fff" strokeWidth={4} strokeLinejoin="round" pointerEvents="none" />
+        <path d={seg(hue - 1)} fill="none" stroke="var(--ink)" strokeWidth={1.8} strokeLinejoin="round" pointerEvents="none" />
         {mode === 'comp' && (
           <line
             x1={cx + Math.cos(ang(hue - 1)) * (r - 4)}

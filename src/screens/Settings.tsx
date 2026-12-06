@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Confirm, Seg, Switch, TabBar, TopBar, useToast } from '../components/ui'
 import { APP_NAME, APP_VERSION, CONTACT } from '../meta'
-import { href } from '../router'
+import { href, replaceRoute } from '../router'
 import { progress, settings, useSettings } from '../state/progress'
 import { sfx } from '../state/sound'
 
@@ -151,7 +151,7 @@ export function Terms({ tab }: { tab: 'terms' | 'privacy' | 'color' }) {
         <Seg
           label="切りかえ"
           value={tab}
-          onPick={(t) => (location.hash = href({ name: 'terms', tab: t }))}
+          onPick={(t) => replaceRoute({ name: 'terms', tab: t })}
           items={[
             ['terms', '利用規約'],
             ['privacy', 'プライバシー'],

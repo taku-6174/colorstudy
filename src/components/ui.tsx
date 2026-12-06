@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { ACH_IDS, ACHROMATIC, chrom, HUES, lightness, notation, sameColor, TONE_IDS, TONES, toCss, ach, type PColor } from '../color/pccs'
 import type { PersonId } from '../content/types'
-import { href, type Route, type Tab } from '../router'
+import { canGoBack, href, type Route, type Tab } from '../router'
 
 /** "**太字**" を <b> にするだけの小さな整形 */
 export function Rich({ text }: { text: string }) {
@@ -28,7 +28,18 @@ export function TopBar({ title, back, right, small }: { title: string; back?: Ro
   return (
     <div className={`top${small ? ' small' : ''}`}>
       {back && (
-        <a className="btn back" href={href(back)} aria-label="もどる">
+        <a
+          className="btn back"
+          href={href(back)}
+          aria-label="もどる"
+          onClick={(e) => {
+            // 直前に見ていた画面へもどる。前の画面がない（URLを直接開いた）ときは決まった画面へ
+            if (canGoBack()) {
+              e.preventDefault()
+              history.back()
+            }
+          }}
+        >
           ←
         </a>
       )}

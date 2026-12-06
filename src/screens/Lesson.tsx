@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AssimDemo, ContrastDemo, HuePicker, Review, Rich, Swatches, ToneMap, TopBar } from '../components/ui'
 import type { Block, Unit } from '../content/types'
-import { href } from '../router'
+import { href, replaceRoute } from '../router'
 import { progress } from '../state/progress'
 
 function LessonBlock({ b }: { b: Block }) {
@@ -98,7 +98,7 @@ export function Lesson({ unit, page }: { unit: Unit; page: number }) {
       ))}
       <div className="row">
         {i > 0 && (
-          <a className="btn" href={href({ name: 'lesson', unit: unit.id, page: i - 1 })}>
+          <a className="btn" href={href({ name: 'lesson', unit: unit.id, page: i - 1 })} onClick={(e) => (e.preventDefault(), replaceRoute({ name: 'lesson', unit: unit.id, page: i - 1 }))}>
             ← 前へ
           </a>
         )}
@@ -107,7 +107,7 @@ export function Lesson({ unit, page }: { unit: Unit; page: number }) {
             確認テストへ
           </a>
         ) : (
-          <a className="btn main" href={href({ name: 'lesson', unit: unit.id, page: i + 1 })}>
+          <a className="btn main" href={href({ name: 'lesson', unit: unit.id, page: i + 1 })} onClick={(e) => (e.preventDefault(), replaceRoute({ name: 'lesson', unit: unit.id, page: i + 1 }))}>
             次へ
           </a>
         )}

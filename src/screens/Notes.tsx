@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Confirm, MiniSw, Review, Seg, TabBar, TopBar } from '../components/ui'
 import { UNITS } from '../content'
-import { href, type NotesTab } from '../router'
+import { href, replaceRoute, type NotesTab } from '../router'
 import { GRADUATE, progress, useProgress, type ReviewItem } from '../state/progress'
 
 /** ノート: 用語・復習・配色 の3つを切りかえる */
@@ -13,7 +13,7 @@ export function Notes({ tab }: { tab: NotesTab }) {
       <Seg
         label="ノートの種類"
         value={tab}
-        onPick={(t) => (location.hash = href({ name: 'notes', tab: t }))}
+        onPick={(t) => replaceRoute({ name: 'notes', tab: t })}
         items={[
           ['terms', '用語'],
           ['review', `復習${Object.keys(p.review).length ? ` ${Object.keys(p.review).length}` : ''}`],

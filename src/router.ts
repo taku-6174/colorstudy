@@ -165,6 +165,39 @@ export const navigate = (r: Route) => {
   location.hash = href(r)
 }
 
+/** 履歴を積まずに画面を切りかえる（解説のページ送りやタブの切りかえ用） */
+export const replaceRoute = (r: Route) => {
+  location.replace(href(r))
+}
+
+// ---- 「←」で直前の画面にもどるための履歴の番号 ----
+// アプリの中で移動するたびに history.state に通し番号を入れておく。
+// 番号が 0 より大きければ、アプリの中に「前の画面」がある。
+let index = 0
+function stamp() {
+  try {
+    const st = history.state as { colorIdx?: number } | null
+    if (st && typeof st.colorIdx === 'number') index = st.colorIdx
+    else {
+      index += 1
+      history.replaceState({ ...st, colorIdx: index }, '')
+    }
+  } catch {
+    /* 履歴が使えない環境では、いつも決まった画面へもどる */
+  }
+}
+try {
+  const st = history.state as { colorIdx?: number } | null
+  if (st && typeof st.colorIdx === 'number') index = st.colorIdx
+  else history.replaceState({ ...st, colorIdx: 0 }, '')
+} catch {
+  /* 同上 */
+}
+if (typeof window !== 'undefined') window.addEventListener('hashchange', stamp)
+
+/** アプリの中に、もどれる前の画面があるか */
+export const canGoBack = () => index > 0
+
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parse(location.hash))
   useEffect(() => {

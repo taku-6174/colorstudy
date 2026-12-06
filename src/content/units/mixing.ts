@@ -192,7 +192,18 @@ export const mixingUnit: Unit = {
       page: 4,
     },
   ],
-  games: [],
+  games: [
+    {
+      id: 'mix-quiz',
+      title: '依頼① 照明係とインク係',
+      summary: '光やインクを重ねると何色になる？',
+      type: 'mix',
+      client: 'towa',
+      ask: '舞台の照明と、ポスターの印刷を同時に頼まれた。光を重ねたとき、インクを重ねたとき、それぞれ何色になるか答えてね。',
+      hint: '光は重ねるほど明るく（R・G・B）、インクは重ねるほど暗く（C・M・Y）。',
+      notes: ['additive', 'subtractive'],
+    },
+  ],
   terms: {
     additive: { title: '加法混色', body: '色光を重ねる混色。明るくなる。原色はR・G・B（光の三原色）。R＋G＝Y、G＋B＝C、B＋R＝M、3色で白。' },
     subtractive: { title: '減法混色', body: '色料やフィルターを重ねる混色。暗くなる。原色はC・M・Y（色料の三原色）。C＋M＝B、M＋Y＝R、Y＋C＝G、3色で黒に近い色。' },

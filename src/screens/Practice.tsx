@@ -5,8 +5,8 @@ import { href } from '../router'
 import { useProgress } from '../state/progress'
 
 export const THEMES: Record<Theme, { title: string; sub: string; kinds: RoundKind[] }> = {
-  design: { title: '配色をつくる', sub: '旗・文字色・差し色・看板', kinds: ['garland', 'text', 'accent'] },
-  eye: { title: '色を見る目', sub: '間違い探し・トーン当て・仲間分け・色相当て・対比', kinds: ['odd', 'toneName', 'classify', 'hueName', 'contrast'] },
+  design: { title: '配色をつくる', sub: '旗・文字色・差し色・色相配色', kinds: ['garland', 'text', 'accent', 'hueScheme'] },
+  eye: { title: '色を見る目', sub: '間違い探し・トーン・仲間分け・色相・対比・混色・残像', kinds: ['odd', 'toneName', 'classify', 'hueName', 'contrast', 'warmCool', 'mix', 'afterimage'] },
 }
 export const LEVELS: [number, string][] = [
   [0, 'やさしい'],

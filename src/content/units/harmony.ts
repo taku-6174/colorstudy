@@ -211,7 +211,18 @@ export const hueSchemeUnit: Unit = {
       page: 1,
     },
   ],
-  games: [],
+  games: [
+    {
+      id: 'hue-scheme-name',
+      title: '依頼① 配色メモの名前つけ',
+      summary: '色相差を数えて配色の名前を当てる',
+      type: 'hueScheme',
+      client: 'towa',
+      ask: 'お客さんに出す配色メモに、配色の名前を書き込みたい。2色の色相番号から、何色相配色か答えてね。',
+      hint: '番号の差を数える。12より大きいときは反対回りで数えて、0〜12にする。',
+      notes: ['hueDiff'],
+    },
+  ],
   terms: {
     hueDiff: {
       title: '色相差と色相配色',

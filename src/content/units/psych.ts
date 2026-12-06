@@ -154,7 +154,18 @@ export const psychUnit: Unit = {
       page: 4,
     },
   ],
-  games: [],
+  games: [
+    {
+      id: 'psych-warmcool',
+      title: '依頼① 色の温度の仕分け',
+      summary: '暖色・寒色・中性色に分ける',
+      type: 'warmCool',
+      client: 'towa',
+      ask: '季節のポスター用に、色見本を「暖かい」「冷たい」「どちらでもない」に分けておきたい。手伝ってくれる？',
+      hint: '明るさや鮮やかさではなく、色相で分ける。赤〜黄は暖色、青緑〜青紫は寒色、緑と紫は中性色。',
+      notes: ['warmcool'],
+    },
+  ],
   terms: {
     warmcool: { title: '暖色・寒色・中性色', body: '赤・だいだい・黄が暖色、青緑・青・青紫が寒色、緑・紫が中性色。おもに色相が関係する。' },
     excite: { title: '興奮・沈静、派手・地味', body: '暖色系の高彩度は興奮色、寒色系の低彩度は沈静色。派手・地味はおもに彩度。' },

@@ -14,7 +14,7 @@ import {
   type TextColorRound,
 } from './toneGames'
 
-export type RoundKind = 'garland' | 'odd' | 'text' | 'accent' | 'contrast' | 'toneName' | 'classify' | 'hueName'
+export type RoundKind = 'garland' | 'odd' | 'text' | 'accent' | 'contrast' | 'toneName' | 'classify' | 'hueName' | 'mix' | 'hueScheme' | 'warmCool' | 'afterimage'
 
 export type Theme = 'design' | 'eye'
 
@@ -27,6 +27,10 @@ export const ROUND_INFO: Record<RoundKind, { title: string; sub: string; theme: 
   contrast: { title: '対比で見え方が変わる', sub: '明度対比・彩度対比・色相対比', theme: 'eye', unit: 'contrast' },
   classify: { title: '色の仲間分け', sub: '純色・明清色・暗清色・中間色・無彩色', theme: 'eye', unit: 'attributes' },
   hueName: { title: '色相を当てる', sub: 'PCCSの24色相の番号と記号', theme: 'eye', unit: 'pccs' },
+  mix: { title: '混ぜると何色？', sub: '加法混色・減法混色', theme: 'eye', unit: 'mixing' },
+  hueScheme: { title: '色相差で配色の名前', sub: '同一・隣接・類似・中差・対照・補色', theme: 'design', unit: 'hueScheme' },
+  warmCool: { title: '暖色・寒色・中性色', sub: '色相で温度感を分ける', theme: 'eye', unit: 'psych' },
+  afterimage: { title: '補色残像を当てる', sub: '見つめたあとに見える色', theme: 'eye', unit: 'contrast' },
 }
 
 // ---------- 差し色 ----------
@@ -159,6 +163,96 @@ export function makeHueNameRound(difficulty: number, rng: Rng = Math.random): Hu
 }
 export const hueLabel = (n: number) => `${n}: ${HUES[n - 1].sym}（${HUES[n - 1].name}）`
 
+// ---------- 混色 ----------
+// 解説（mixing）の記述どおり: 加法 R+G=Y, G+B=C, B+R=M, 3色で白 / 減法 C+M=B, M+Y=R, Y+C=G, 3色で黒に近い色
+export const MIX_COLORS = {
+  R: { name: '赤（R）', hex: '#ff2a1f' },
+  G: { name: '緑（G）', hex: '#1fbf3a' },
+  B: { name: '青（B）', hex: '#2a3cff' },
+  C: { name: 'シアン（C）', hex: '#00a8e8' },
+  M: { name: 'マゼンタ（M）', hex: '#e4007f' },
+  Y: { name: 'イエロー（Y）', hex: '#ffe100' },
+  W: { name: '白', hex: '#ffffff' },
+  K: { name: '黒', hex: '#1b1b1d' },
+} as const
+export type MixId = keyof typeof MIX_COLORS
+const ADD: [MixId[], MixId][] = [
+  [['R', 'G'], 'Y'],
+  [['G', 'B'], 'C'],
+  [['B', 'R'], 'M'],
+  [['R', 'G', 'B'], 'W'],
+]
+const SUB: [MixId[], MixId][] = [
+  [['C', 'M'], 'B'],
+  [['M', 'Y'], 'R'],
+  [['Y', 'C'], 'G'],
+  [['C', 'M', 'Y'], 'K'],
+]
+export type MixRound = { mode: 'add' | 'sub'; inputs: MixId[]; choices: MixId[]; answer: number }
+
+export function makeMixRound(difficulty: number, rng: Rng = Math.random): MixRound {
+  const mode = rng() < 0.5 ? 'add' : 'sub'
+  const table = mode === 'add' ? ADD : SUB
+  // やさしいうちは2色だけ。むずかしくなると3色も出る
+  const [inputs, out] = pick(difficulty >= 1 ? table : table.slice(0, 3), rng)
+  const others = (Object.keys(MIX_COLORS) as MixId[]).filter((k) => k !== out && !inputs.includes(k))
+  // まちがいの選択肢: 反対の混色で出る答え（加法なら黒、減法なら白）を入れやすくする
+  const trap: MixId = mode === 'add' ? 'K' : 'W'
+  const rest = shuffle(others.filter((k) => k !== trap), rng).slice(0, difficulty >= 2 ? 2 : 3)
+  const choices = shuffle([out, ...(difficulty >= 2 ? [trap] : []), ...rest], rng)
+  return { mode, inputs, choices, answer: choices.indexOf(out) }
+}
+
+// ---------- 色相差で配色の名前 ----------
+// 解説（hueScheme）の表: 0 同一 / 1 隣接 / 2〜3 類似 / 4〜7 中差 / 8〜10 対照 / 11〜12 補色
+export const HUE_SCHEMES = ['同一色相配色', '隣接色相配色', '類似色相配色', '中差色相配色', '対照色相配色', '補色色相配色'] as const
+export const schemeOf = (d: number) => (d === 0 ? 0 : d === 1 ? 1 : d <= 3 ? 2 : d <= 7 ? 3 : d <= 10 ? 4 : 5)
+export type HueSchemeRound = { a: PColor; b: PColor; diff: number; answer: number }
+
+export function makeHueSchemeRound(difficulty: number, rng: Rng = Math.random): HueSchemeRound {
+  // むずかしいほど、区切りの境目（3と4、7と8、10と11）が出やすい
+  const edges = [0, 1, 2, 3, 4, 7, 8, 10, 11, 12]
+  const d = rng() < 0.2 + difficulty * 0.2 ? pick(edges, rng) : randInt(0, 12, rng)
+  const h = randInt(1, 24, rng)
+  const h2 = normHue(h + (rng() < 0.5 ? d : -d))
+  const tones: ToneId[] = ['v', 'b', 'lt', 'dp', 's']
+  // 同一色相のときはトーンを変えて2色にする
+  const t1 = pick(tones, rng)
+  const t2 = d === 0 ? pick(tones.filter((t) => t !== t1), rng) : pick(tones, rng)
+  return { a: chrom(h, t1), b: chrom(h2, t2), diff: d, answer: schemeOf(d) }
+}
+
+// ---------- 暖色・寒色・中性色 ----------
+// 境目の色相（1・9・13・19・20・21・24）は本によって分け方がゆれるので出さない
+export const WARM_COOL = ['暖色', '寒色', '中性色'] as const
+const WARM = [2, 3, 4, 5, 6, 7, 8]
+const COOL = [14, 15, 16, 17, 18]
+const NEUTRAL = [10, 11, 12, 22, 23]
+export type WarmCoolRound = { color: PColor; answer: number }
+
+export function makeWarmCoolRound(difficulty: number, rng: Rng = Math.random): WarmCoolRound {
+  const answer = randInt(0, 2, rng)
+  const hue = pick([WARM, COOL, NEUTRAL][answer], rng)
+  // むずかしいほど、くすんだトーンでも見分ける
+  const tone: ToneId = pick((difficulty >= 2 ? ['v', 's', 'd', 'lt', 'dp'] : difficulty >= 1 ? ['v', 's', 'b', 'dp'] : ['v', 'b']) as ToneId[], rng)
+  return { color: chrom(hue, tone), answer }
+}
+
+// ---------- 補色残像 ----------
+// 解説（contrast・pccs）: 見つめた色の心理補色の色みが残る。PCCSでは心理補色を色相環の向かい側（12離れた位置）に置く
+export type AfterimageRound = { color: PColor; choices: PColor[]; answer: number }
+
+export function makeAfterimageRound(difficulty: number, rng: Rng = Math.random): AfterimageRound {
+  const h = pick([2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24], rng)
+  const right = normHue(h + 12)
+  // まちがいの選択肢: 同じ色、90度ずれた色。むずかしいほど向かい側に近い色も混ぜる
+  const side = [normHue(h + 6), normHue(h + 18)]
+  const near = [normHue(h + 9), normHue(h + 15)]
+  const uniq = difficulty >= 2 ? [h, pick(near, rng), pick(side, rng)] : [h, ...side]
+  const choices = shuffle([right, ...uniq], rng).map((x) => chrom(x, 'lt'))
+  return { color: chrom(h, 'v'), choices, answer: choices.findIndex((c) => c.kind === 'c' && c.hue === right) }
+}
+
 // ---------- まとめ ----------
 export type AnyRound =
   | { kind: 'garland'; r: PickToneRound }
@@ -169,6 +263,10 @@ export type AnyRound =
   | { kind: 'toneName'; r: ToneNameRound }
   | { kind: 'classify'; r: ClassifyRound }
   | { kind: 'hueName'; r: HueNameRound }
+  | { kind: 'mix'; r: MixRound }
+  | { kind: 'hueScheme'; r: HueSchemeRound }
+  | { kind: 'warmCool'; r: WarmCoolRound }
+  | { kind: 'afterimage'; r: AfterimageRound }
 
 /** seed から問題を作る（同じ seed なら同じ問題） */
 export function makeRound(kind: RoundKind, difficulty: number, seed: number): AnyRound {
@@ -191,6 +289,14 @@ export function makeRound(kind: RoundKind, difficulty: number, seed: number): An
       return { kind, r: makeClassifyRound(d, rng) }
     case 'hueName':
       return { kind, r: makeHueNameRound(d, rng) }
+    case 'mix':
+      return { kind, r: makeMixRound(d, rng) }
+    case 'hueScheme':
+      return { kind, r: makeHueSchemeRound(d, rng) }
+    case 'warmCool':
+      return { kind, r: makeWarmCoolRound(d, rng) }
+    case 'afterimage':
+      return { kind, r: makeAfterimageRound(d, rng) }
   }
 }
 

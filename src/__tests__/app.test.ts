@@ -62,10 +62,36 @@ describe('問題の作り方', () => {
       for (let seed = 1; seed < 80; seed++) {
         const r = makeRound(k, seed % 5, seed)
         const answer = r.r.answer
-        const n = 'options' in r.r ? r.r.options.length : 'items' in r.r ? r.r.items.length : 'choices' in r.r ? r.r.choices.length : 5
+        const n = 'options' in r.r ? r.r.options.length : 'items' in r.r ? r.r.items.length : 'choices' in r.r ? r.r.choices.length : r.kind === 'hueScheme' ? 6 : r.kind === 'warmCool' ? 3 : 5
         expect(answer).toBeGreaterThanOrEqual(0)
         expect(answer).toBeLessThan(n)
       }
+  })
+  it('新しい依頼: 混色・色相配色・暖寒・残像の正解が解説の決まりどおり', () => {
+    const ADD: Record<string, string> = { 'G,R': 'Y', 'B,G': 'C', 'B,R': 'M', 'B,G,R': 'W' }
+    const SUB: Record<string, string> = { 'C,M': 'B', 'M,Y': 'R', 'C,Y': 'G', 'C,M,Y': 'K' }
+    for (let seed = 1; seed < 200; seed++) {
+      const m = makeRound('mix', seed % 5, seed)
+      if (m.kind !== 'mix') throw new Error()
+      const key = [...m.r.inputs].sort().join()
+      expect(m.r.choices[m.r.answer]).toBe((m.r.mode === 'add' ? ADD : SUB)[key])
+      expect(new Set(m.r.choices).size).toBe(m.r.choices.length)
+      const h = makeRound('hueScheme', seed % 5, seed)
+      if (h.kind !== 'hueScheme' || h.r.a.kind !== 'c' || h.r.b.kind !== 'c') throw new Error()
+      const d = Math.min(Math.abs(h.r.a.hue - h.r.b.hue), 24 - Math.abs(h.r.a.hue - h.r.b.hue))
+      expect(d).toBe(h.r.diff)
+      expect(h.r.answer).toBe(d === 0 ? 0 : d === 1 ? 1 : d <= 3 ? 2 : d <= 7 ? 3 : d <= 10 ? 4 : 5)
+      if (d === 0) expect(h.r.a.tone).not.toBe(h.r.b.tone)
+      const w = makeRound('warmCool', seed % 5, seed)
+      if (w.kind !== 'warmCool' || w.r.color.kind !== 'c') throw new Error()
+      const hue = w.r.color.hue
+      expect(w.r.answer).toBe(hue >= 2 && hue <= 8 ? 0 : hue >= 14 && hue <= 18 ? 1 : 2)
+      const a = makeRound('afterimage', seed % 5, seed)
+      if (a.kind !== 'afterimage' || a.r.color.kind !== 'c') throw new Error()
+      const right = a.r.choices[a.r.answer]
+      expect(right.kind === 'c' && Math.abs(right.hue - a.r.color.hue)).toBe(12)
+      expect(new Set(a.r.choices.map((c) => (c.kind === 'c' ? c.hue : 0))).size).toBe(4)
+    }
   })
   it('差し色: 正解は1つだけで、色相がまわりから大きく離れている', () => {
     for (let seed = 1; seed < 100; seed++) {

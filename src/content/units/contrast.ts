@@ -237,6 +237,16 @@ export const contrastUnit: Unit = {
       hint: '答えたあとに「背景を消す」を押すと、真ん中が同じ色だったと分かるよ。',
       notes: ['lightness', 'chroma', 'hue'],
     },
+    {
+      id: 'afterimage-quiz',
+      title: '依頼② 残像の色あて',
+      summary: '見つめたあとに見える色を当てる',
+      type: 'afterimage',
+      client: 'towa',
+      ask: '鮮やかな色をじっと見たあと、白い壁にうっすら色が見えた。どんな色みだったか当ててみて。',
+      hint: '残るのは、見つめた色の心理補色。PCCSの色相環で向かい側の色。',
+      notes: ['afterimage'],
+    },
   ],
   terms: {
     afterimage: { title: '残像・補色残像', body: '見るのをやめたあとに残る像が残像。同じ明暗・色で残るのが陽性残像、反対になって残るのが陰性残像。見つめた色の心理補色が残るのが補色残像。' },

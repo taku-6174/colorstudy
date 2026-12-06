@@ -5,6 +5,7 @@ import { munsellToRgb } from '../color/munsell'
 import { chrom, toRgb } from '../color/pccs'
 import { COLOR_NAMES, similarNames } from '../content/colorNames'
 import { GRADES, UNITS, findUnit } from '../content'
+import { doneIn3, partRate } from '../content/progressCalc'
 import { makePickRound, nearColor, PICK_DE } from '../game/hex'
 import { seeded } from '../game/random'
 import { makeRound, ROUND_INFO, type RoundKind } from '../game/rounds'
@@ -61,7 +62,7 @@ describe('問題の作り方', () => {
       for (let seed = 1; seed < 80; seed++) {
         const r = makeRound(k, seed % 5, seed)
         const answer = r.r.answer
-        const n = 'options' in r.r ? r.r.options.length : 'items' in r.r ? r.r.items.length : r.r.choices.length
+        const n = 'options' in r.r ? r.r.options.length : 'items' in r.r ? r.r.items.length : 'choices' in r.r ? r.r.choices.length : 5
         expect(answer).toBeGreaterThanOrEqual(0)
         expect(answer).toBeLessThan(n)
       }
@@ -104,6 +105,25 @@ describe('教材の目次', () => {
         if (q.page != null) expect(q.page).toBeLessThan(u.lesson.length)
         for (const n of q.notes ?? []) expect(u.terms[n]).toBeTruthy()
       }
+  })
+})
+
+describe('3級と同じ内容のパート', () => {
+  it('依頼のIDが全体で重ならず、依頼の用語が単元にある', () => {
+    const ids = UNITS.flatMap((u) => u.games.map((g) => g.id))
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const u of UNITS) for (const g of u.games) for (const n of g.notes) expect(u.terms[n]).toBeTruthy()
+  })
+  it('3級で解説を読みテストで6割以上なら、2級の同じパートは済みになる', () => {
+    progress.reset()
+    const u2 = findUnit('pccs2')!
+    expect(partRate(u2, progress.get())).toBe(0)
+    progress.finishLesson('pccs')
+    progress.recordQuiz('pccs', 4)
+    expect(doneIn3('pccs', progress.get())).toBe(false)
+    progress.recordQuiz('pccs', 5)
+    expect(doneIn3('pccs', progress.get())).toBe(true)
+    expect(partRate(u2, progress.get())).toBe(1)
   })
 })
 

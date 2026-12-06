@@ -1,15 +1,35 @@
 import type { Unit } from './types'
+import { attributesUnit } from './units/attributes'
 import { contrastUnit } from './units/contrast'
+import { introUnit } from './units/intro'
+import { pccsUnit } from './units/pccs'
 import { toneUnit } from './units/tone'
 
-export const UNITS: Unit[] = [toneUnit, contrastUnit]
+/**
+ * 2級にも3級と同じ内容を置く（本人決定: B案）。
+ * 今は3級のデータを写して2級用の別の単元にしている。2級で細かい所を足すときは、
+ * この写しをやめて units/ に2級用のファイルを作り、そちらを直す。
+ */
+function asGrade2(u: Unit): Unit {
+  return { ...u, id: `${u.id}2`, grade: 2, games: u.games.map((g) => ({ ...g, id: `${g.id}2` })) }
+}
+const attributes2 = asGrade2(attributesUnit)
+const pccs2 = asGrade2(pccsUnit)
+
+export const UNITS: Unit[] = [introUnit, attributesUnit, pccsUnit, toneUnit, contrastUnit, attributes2, pccs2]
 export const findUnit = (id: string) => UNITS.find((u) => u.id === id)
 
 /**
  * 単元（章）の中のパート。unit があれば中身あり、なければ「準備中」。
  * パートの名前は仮。たくとさんの参考書の節に合わせて差し替える。【未決: 節の名前】
  */
-export type PartRef = { title: string; sub: string; unit?: string }
+export type PartRef = {
+  title: string
+  sub: string
+  unit?: string
+  /** 3級と同じ内容のパート（2級用）。3級のこのパートが済んでいればスキップできる */
+  same3?: string
+}
 export type Chapter = { no: number; title: string; parts: PartRef[] }
 
 /**
@@ -22,10 +42,9 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
       no: 1,
       title: '色の表示と表色系',
       parts: [
-        { title: '色の三属性', sub: '色相・明度・彩度' },
-        { title: '色相環とPCCSの記号', sub: '24色相と記号の読み方' },
-        { title: 'トーンで色をそろえる', sub: 'トーンとトーンでつくる配色', unit: 'tone' },
-        { title: '無彩色と明度', sub: '白・灰・黒の段階' },
+        { title: '学習のポイント', sub: '色を伝えるには？ 表色系', unit: 'intro' },
+        { title: '色の分類・三属性', sub: '有彩色・無彩色、色相・明度・彩度', unit: 'attributes' },
+        { title: 'PCCS', sub: '24色相・トーン・色の表し方', unit: 'pccs' },
       ],
     },
     {
@@ -60,7 +79,7 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
       title: '色彩調和と配色',
       parts: [
         { title: '色相を基準にした配色', sub: '同一・類似・対照・補色' },
-        { title: 'トーンを基準にした配色', sub: '同一・類似・対照トーン' },
+        { title: 'トーンで色をそろえる', sub: 'トーンを基準にした配色', unit: 'tone' },
         { title: '配色のテクニック', sub: 'アクセント・セパレーション など' },
       ],
     },
@@ -73,7 +92,8 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
       no: 1,
       title: '色の表示と表色系',
       parts: [
-        { title: 'PCCSをくわしく', sub: '3級のふりかえりと発展' },
+        { title: '色の分類・三属性', sub: '3級と同じ内容', unit: 'attributes2', same3: 'attributes' },
+        { title: 'PCCS', sub: '3級と同じ内容', unit: 'pccs2', same3: 'pccs' },
         { title: 'マンセル表色系', sub: '色相・明度・彩度の記号' },
       ],
     },
@@ -95,6 +115,12 @@ export const GRADES: Record<3 | 2, Chapter[]> = {
     { no: 9, title: '景観色彩', parts: [{ title: '景観と色', sub: '街並みの色' }] },
     { no: 10, title: 'ビジュアル・メディアデザイン', parts: [{ title: '画面と印刷の色', sub: 'RGBとCMYK' }] },
   ],
+}
+
+/** 2級のパートが、3級のどのパートと同じ内容か */
+export function same3Of(unitId: string): string | undefined {
+  for (const ch of GRADES[2]) for (const p of ch.parts) if (p.unit === unitId) return p.same3
+  return undefined
 }
 
 /** あるパート（単元データ）がどの級・どの単元に入っているか */

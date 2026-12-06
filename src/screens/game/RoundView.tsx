@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { label, notation, toCss, type PColor } from '../../color/pccs'
 import { ContrastDemo, Mark, markClass, SwMark, Talk, textOn, Verdict } from '../../components/ui'
-import { ROUND_INFO, toneLabel, type AnyRound } from '../../game/rounds'
+import { CLASSES, hueLabel, ROUND_INFO, toneLabel, type AnyRound } from '../../game/rounds'
 import { toneName } from '../../game/toneGames'
 
 export type RoundProps = { round: AnyRound; picked: number | null; onPick: (i: number, ok: boolean) => void }
@@ -22,6 +22,10 @@ export const roundPrompt = (r: AnyRound): string => {
       return r.r.question
     case 'toneName':
       return 'この色のトーンはどれ？'
+    case 'classify':
+      return 'この色はどの仲間？'
+    case 'hueName':
+      return 'この色の色相はどれ？'
   }
 }
 
@@ -42,6 +46,10 @@ export function RoundView({ round, picked, onPick }: RoundProps) {
       return <Contrast round={round} picked={picked} onPick={onPick} />
     case 'toneName':
       return <ToneName round={round} picked={picked} onPick={onPick} />
+    case 'classify':
+      return <Classify round={round} picked={picked} onPick={onPick} />
+    case 'hueName':
+      return <HueName round={round} picked={picked} onPick={onPick} />
   }
 }
 
@@ -275,6 +283,66 @@ function ToneName({ round: { r }, picked, onPick }: P<'toneName'>) {
           <Verdict ok={picked === r.answer} />
           <Talk who="towa">
             この色は <b>{label(r.color)}</b>。色は画面用の近似なので、トーン図の位置と合わせて覚えよう。
+          </Talk>
+        </>
+      )}
+    </>
+  )
+}
+
+const CLASS_HINT: Record<(typeof CLASSES)[number], string> = {
+  純色: 'その色相でいちばん鮮やかな色（v）。',
+  明清色: '純色に白を混ぜた、澄んだ明るい色（b・lt・p）。',
+  暗清色: '純色に黒を混ぜた、澄んだ暗い色（dp・dk・dkg）。',
+  中間色: '純色に灰色を混ぜた、にごった色（s・sf・d・ltg・g）。濁色ともいう。',
+  無彩色: '白・灰色・黒。色みがなく、明度だけを持つ。',
+}
+
+function Classify({ round: { r }, picked, onPick }: P<'classify'>) {
+  const answered = picked != null
+  return (
+    <>
+      <div className="big-sw" style={{ background: toCss(r.color) }} />
+      <p className="q">この色はどの仲間？</p>
+      <div className="choices">
+        {CLASSES.map((c, i) => (
+          <button key={c} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+            <span>{c}</span>
+            <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
+          </button>
+        ))}
+      </div>
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">
+            この色は <b>{label(r.color)}</b>。<b>{CLASSES[r.answer]}</b>は、{CLASS_HINT[CLASSES[r.answer]]}
+          </Talk>
+        </>
+      )}
+    </>
+  )
+}
+
+function HueName({ round: { r }, picked, onPick }: P<'hueName'>) {
+  const answered = picked != null
+  return (
+    <>
+      <div className="big-sw" style={{ background: toCss(r.color) }} />
+      <p className="q">この色（ビビッドトーン）の色相はどれ？</p>
+      <div className="choices">
+        {r.choices.map((h, i) => (
+          <button key={h} className={markClass(answered, i, r.answer, picked)} disabled={answered} onClick={() => onPick(i, i === r.answer)}>
+            <span>{hueLabel(h)}</span>
+            <Mark answered={answered} i={i} answer={r.answer} picked={picked} />
+          </button>
+        ))}
+      </div>
+      {answered && (
+        <>
+          <Verdict ok={picked === r.answer} />
+          <Talk who="towa">
+            正解は <b>{hueLabel(r.hue)}</b>。PCCSの色相環では、2:R（赤）・8:Y（黄）・12:G（緑）・18:B（青）を目じるしにすると位置がつかみやすい。
           </Talk>
         </>
       )}

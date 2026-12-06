@@ -2,7 +2,7 @@
 // 単元の依頼・実践のエンドレス・復習で、同じ問題の作り方を使い回す。
 // 問題は seed（種）から作るので、間違えた問題を復習で同じ形に作り直せる。
 
-import { ach, chrom, normHue, TONE_IDS, TONES, type PColor, type ToneId } from '../color/pccs'
+import { ach, ACH_IDS, chrom, HUES, hueDistance, normHue, TONE_IDS, TONES, type PColor, type ToneId } from '../color/pccs'
 import { pick, randInt, seeded, shuffle, type Rng } from './random'
 import {
   distractorTones,
@@ -14,7 +14,7 @@ import {
   type TextColorRound,
 } from './toneGames'
 
-export type RoundKind = 'garland' | 'odd' | 'text' | 'accent' | 'contrast' | 'toneName'
+export type RoundKind = 'garland' | 'odd' | 'text' | 'accent' | 'contrast' | 'toneName' | 'classify' | 'hueName'
 
 export type Theme = 'design' | 'eye'
 
@@ -24,7 +24,9 @@ export const ROUND_INFO: Record<RoundKind, { title: string; sub: string; theme: 
   accent: { title: '差し色を1つ選ぶ', sub: 'アクセントカラー・補色', theme: 'design' },
   odd: { title: '浮いた1色をさがす', sub: '間違い探し（トーン）', theme: 'eye', unit: 'tone' },
   toneName: { title: 'トーンを当てる', sub: '色を見て、トーンの名前', theme: 'eye', unit: 'tone' },
-  contrast: { title: '対比で見え方が変わる', sub: '明度対比・彩度対比・色相対比', theme: 'eye' },
+  contrast: { title: '対比で見え方が変わる', sub: '明度対比・彩度対比・色相対比', theme: 'eye', unit: 'contrast' },
+  classify: { title: '色の仲間分け', sub: '純色・明清色・暗清色・中間色・無彩色', theme: 'eye', unit: 'attributes' },
+  hueName: { title: '色相を当てる', sub: 'PCCSの24色相の番号と記号', theme: 'eye', unit: 'pccs' },
 }
 
 // ---------- 差し色 ----------
@@ -124,6 +126,39 @@ export function makeToneNameRound(difficulty: number, rng: Rng = Math.random): T
 }
 export const toneLabel = (t: ToneId) => `${TONES[t].name}（${t}）`
 
+// ---------- 色の仲間分け ----------
+export const CLASSES = ['純色', '明清色', '暗清色', '中間色', '無彩色'] as const
+export type ClassName = (typeof CLASSES)[number]
+export const classOf = (c: PColor): ClassName => (c.kind === 'a' ? '無彩色' : TONES[c.tone].group)
+export type ClassifyRound = { color: PColor; answer: number }
+
+/** むずかしいほど、まぎらわしいトーン（s・dkg・ltg など境目の色）が出やすい */
+export function makeClassifyRound(difficulty: number, rng: Rng = Math.random): ClassifyRound {
+  const easy: ToneId[] = ['v', 'p', 'lt', 'dk', 'd', 'g']
+  const hard: ToneId[] = ['s', 'dkg', 'ltg', 'b', 'dp', 'sf']
+  const r = rng()
+  let color: PColor
+  if (r < 0.15) color = ach(pick(ACH_IDS, rng))
+  else color = chrom(randInt(1, 24, rng), pick(rng() < 0.2 + difficulty * 0.15 ? hard : easy, rng))
+  return { color, answer: CLASSES.indexOf(classOf(color)) }
+}
+
+// ---------- 色相を当てる ----------
+export type HueNameRound = { color: PColor; hue: number; choices: number[]; answer: number }
+
+export function makeHueNameRound(difficulty: number, rng: Rng = Math.random): HueNameRound {
+  const hue = randInt(1, 24, rng)
+  // やさしいほど離れた色相、むずかしいほど近い色相がまちがいの選択肢に出る
+  const minD = [5, 4, 3, 2, 1][Math.max(0, Math.min(4, difficulty))]
+  const pool = shuffle(
+    HUES.map((h) => h.no).filter((n) => n !== hue && hueDistance(n, hue) >= minD && hueDistance(n, hue) <= minD + 4),
+    rng,
+  )
+  const choices = shuffle([hue, ...pool.slice(0, 3)], rng)
+  return { color: chrom(hue, 'v'), hue, choices, answer: choices.indexOf(hue) }
+}
+export const hueLabel = (n: number) => `${n}: ${HUES[n - 1].sym}（${HUES[n - 1].name}）`
+
 // ---------- まとめ ----------
 export type AnyRound =
   | { kind: 'garland'; r: PickToneRound }
@@ -132,6 +167,8 @@ export type AnyRound =
   | { kind: 'accent'; r: AccentRound }
   | { kind: 'contrast'; r: ContrastRound }
   | { kind: 'toneName'; r: ToneNameRound }
+  | { kind: 'classify'; r: ClassifyRound }
+  | { kind: 'hueName'; r: HueNameRound }
 
 /** seed から問題を作る（同じ seed なら同じ問題） */
 export function makeRound(kind: RoundKind, difficulty: number, seed: number): AnyRound {
@@ -150,6 +187,10 @@ export function makeRound(kind: RoundKind, difficulty: number, seed: number): An
       return { kind, r: makeContrastRound(d, rng) }
     case 'toneName':
       return { kind, r: makeToneNameRound(d, rng) }
+    case 'classify':
+      return { kind, r: makeClassifyRound(d, rng) }
+    case 'hueName':
+      return { kind, r: makeHueNameRound(d, rng) }
   }
 }
 

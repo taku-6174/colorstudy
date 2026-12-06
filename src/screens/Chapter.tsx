@@ -1,6 +1,6 @@
 import { TopBar } from '../components/ui'
 import { findUnit, GRADES } from '../content'
-import { chapterRate, pct, unitRate } from '../content/progressCalc'
+import { chapterRate, doneIn3, partRate, pct } from '../content/progressCalc'
 import { href } from '../router'
 import { useProgress } from '../state/progress'
 
@@ -23,15 +23,19 @@ export function ChapterPage({ grade, ch }: { grade: 3 | 2; ch: number }) {
       <div style={{ marginTop: 10 }}>
         {chapter.parts.map((part, i) => {
           const u = part.unit ? findUnit(part.unit) : undefined
+          const skip = part.same3 ? doneIn3(part.same3, p) : false
           const inner = (
             <>
               <span className="num">{i + 1}</span>
               <span className="t">
                 <span className="n">{part.title}</span>
                 <br />
-                <span className="sub small">{u ? `解説 ・ テスト ・ 依頼${u.games.length}` : part.sub}</span>
+                <span className="sub small">
+                  {part.same3 ? '3級と同じ内容 ・ ' : ''}
+                  {u ? `解説 ・ テスト${u.games.length ? ` ・ 依頼${u.games.length}` : ''}` : part.sub}
+                </span>
               </span>
-              <span className="badge">{u ? pct(unitRate(u, p)) : '準備中'}</span>
+              <span className="badge">{skip ? '3級で学習済み' : u ? pct(partRate(u, p)) : '準備中'}</span>
             </>
           )
           return u ? (

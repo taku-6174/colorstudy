@@ -1,6 +1,6 @@
 import { starText, Talk, TopBar } from '../components/ui'
-import { whereIs } from '../content'
-import { quizTotal } from '../content/progressCalc'
+import { findUnit, same3Of, whereIs } from '../content'
+import { doneIn3, quizTotal } from '../content/progressCalc'
 import type { Unit } from '../content/types'
 import { href } from '../router'
 import { useProgress } from '../state/progress'
@@ -32,6 +32,7 @@ export function UnitPage({ unit }: { unit: Unit }) {
       <p className="sub small">
         {unit.grade}級{w ? ` ・ ${w.ch.title}` : ''} ― {unit.summary}
       </p>
+      <SameAs3 unit={unit} />
       <Talk who="towa">解説をざっと読んで、確認テストで手ごたえを見て、それから依頼に挑戦しよう。順番は自由だよ。</Talk>
 
       <h3>1. 解説</h3>
@@ -79,5 +80,33 @@ export function UnitPage({ unit }: { unit: Unit }) {
       {fullGames.length > 0 && <h3>4. 依頼（全部決める）</h3>}
       {fullGames.map(game)}
     </>
+  )
+}
+
+/** 2級の「3級と同じ内容」のパートで、スキップできることを知らせる */
+function SameAs3({ unit }: { unit: Unit }) {
+  const p = useProgress()
+  const s3 = same3Of(unit.id)
+  const u3 = s3 ? findUnit(s3) : undefined
+  if (!s3 || !u3) return null
+  const done = doneIn3(s3, p)
+  const w = whereIs(unit.id)
+  const parts = w?.ch.parts ?? []
+  const i = parts.findIndex((x) => x.unit === unit.id)
+  const next = parts.slice(i + 1).find((x) => x.unit)
+  return (
+    <div className="card">
+      <b>3級と同じ内容</b>
+      <p className="sub small" style={{ margin: '2px 0 8px' }}>
+        {done
+          ? `3級の「${u3.title}」で学習済みなので、このパートはスキップできます（進み具合も済みとして数えます）。`
+          : `3級の「${u3.title}」と同じ内容です。3級で解説を読み、確認テストで6割以上とれていれば、スキップできるようになります。`}
+      </p>
+      {done && w && (
+        <a className="btn main" href={next?.unit ? href({ name: 'unit', unit: next.unit }) : href({ name: 'chapter', grade: w.grade, ch: w.ch.no })}>
+          スキップして{next?.unit ? '次のパートへ' : '単元にもどる'}
+        </a>
+      )}
+    </div>
   )
 }

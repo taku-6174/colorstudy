@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>いろどり工房 画面設計</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=BIZ+UDPGothic:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 学校で習う基本設計書を、触って確かめられる形にした作業用の資料
+   IDEA 画面遷移図と画面仕様書の綴じ込み。左が目次、真ん中が実機、右が仕様欄
+   PICTURE 真ん中のスマホ。押すと本物のように画面が変わり、左右も追いかける
+   COLOUR アプリと同じく無彩色の地。色は画面の中の色見本だけ。実装済み=墨、提案=青の点線
+   TYPE 資料はBIZ UDPGothic、スマホの中は切りかえて比べる（標準/丸ゴシック/UDゴシック）
+   LAYOUT PCは3列で各列が個別にスクロール。900px未満は目次→スマホ→説明の縦並び */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f0,#161618);--panel:light-dark(#fff,#1f1f22);--ink:light-dark(#1b1b1d,#f1f1ee);--sub:light-dark(#5b5b60,#a9a9ae);--line:light-dark(#dadad6,#38383d);--soft:light-dark(#ebebe8,#2a2a2e);--pro:light-dark(#2f63c9,#7ea6f2);--proSoft:light-dark(#eaf0fb,#1d2638);--ok:#2e9d57;--ng:#c9473b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "BIZ UDPGothic",system-ui,sans-serif;overflow-x:clip}
+.spec{height:6px;background:linear-gradient(90deg,hsl(350 85% 50%),hsl(20 90% 52%),hsl(45 95% 52%),hsl(80 70% 45%),hsl(140 60% 40%),hsl(180 65% 38%),hsl(210 70% 45%),hsl(258 55% 48%),hsl(300 50% 45%),hsl(335 70% 48%))}
+.app{display:grid;grid-template-columns:minmax(200px,1fr) minmax(0,2.5fr) minmax(320px,2fr);height:calc(100% - 6px)}
+.col{overflow-y:auto;padding:18px 18px 40px}
+.nav{border-right:1px solid var(--line);background:var(--panel)}
+.mid{display:flex;flex-direction:column;align-items:center;gap:10px;background:var(--soft);padding-top:12px;padding-bottom:12px}
+.pw{position:relative;flex:none}
+.pw .phone{position:absolute;left:0;top:0;transform-origin:0 0}
+.doc{background:var(--panel);border-left:1px solid var(--line)}
+h1.t{font-size:22px;line-height:1.2;margin:0 0 4px;letter-spacing:-.01em}
+.lede{font-size:13px;color:var(--sub);margin:0 0 12px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.st{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;border:1.5px solid var(--ink);background:var(--ink);color:var(--panel)}
+.st.p{background:var(--proSoft);color:var(--pro);border:1.5px dashed var(--pro)}
+.st.c{background:var(--panel);color:var(--ink)}
+.grp{font-size:12px;font-weight:700;color:var(--sub);margin:16px 0 4px}
+.it{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font:inherit;font-size:14px;color:inherit;background:none;border:0;border-radius:10px;padding:7px 8px;cursor:pointer;min-height:38px}
+.it:hover{background:var(--soft)}
+.it.on{background:var(--ink);color:var(--panel)}
+.it .dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--ink);border:1.5px solid var(--ink)}
+.it.on .dot{background:var(--panel);border-color:var(--panel)}
+.it.p .dot{background:transparent;border:1.5px dashed var(--pro)}
+.it .nm{flex:1}
+.it .dc{font-size:11px;font-weight:700;padding:0 6px;border-radius:6px;background:var(--soft);color:var(--sub)}
+.it.on .dc{background:#fff3;color:var(--panel)}
+.it.dim{opacity:.4}
+.tools{display:grid;gap:8px;margin-top:20px}
+.b{font:700 14px "BIZ UDPGothic",sans-serif;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.b.main{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.b:focus-visible,.it:focus-visible{outline:3px solid var(--pro);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{font:700 13px "BIZ UDPGothic",sans-serif;border:0;background:none;color:var(--sub);padding:8px 12px;cursor:pointer;min-height:38px}
+.seg button.on{background:var(--ink);color:var(--panel)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.chk{font-size:13px;display:flex;gap:6px;align-items:center;cursor:pointer}
+.where{font-size:12px;color:var(--sub);text-align:center}
+.where code{font-size:12px}
+/* スマホ */
+.phone{width:340px;height:700px;flex:none;border-radius:46px;background:#111;padding:11px;box-shadow:0 2px 0 #fff2 inset,0 18px 40px #0003}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#f2f2f0;color:#1b1b1d;display:flex;flex-direction:column}
+.sbar{flex:none;height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 26px 0 30px;font:700 13px system-ui,sans-serif;background:#f2f2f0}
+.sbar i{width:96px;height:26px;border-radius:14px;background:#111}
+.body{position:relative;flex:1;overflow-y:auto;padding:0 14px 20px;font:14px/1.6 "Zen Maru Gothic",sans-serif}
+.body.has-tab{padding-bottom:84px}
+.pb{flex:none;height:5px;background:linear-gradient(90deg,hsl(350 85% 50%),hsl(45 95% 52%),hsl(140 60% 40%),hsl(210 70% 45%),hsl(300 50% 45%))}
+.ph [data-go]{cursor:pointer}
+.ph [data-go]:hover{outline:2px solid #3a7bd5;outline-offset:1px}
+.show-hot .ph [data-go]{outline:2px dashed #3a7bd5;outline-offset:1px}
+.a-top{display:flex;align-items:center;gap:8px;margin:10px 0}
+.a-top h1{flex:1;margin:0;font-size:15px;font-weight:900;line-height:1.3}
+.a-btn{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 10px;border-radius:10px;border:1px solid #dadad6;background:#fff;font-weight:700;font-size:13px;white-space:nowrap}
+.a-btn.m{background:#1b1b1d;color:#f2f2f0;border-color:#1b1b1d}
+.a-row{display:flex;gap:6px;margin-top:10px}
+.a-row>*{flex:1}
+.ph h2{font-size:21px;line-height:1.2;margin:10px 0 6px;font-weight:900}
+.ph h3{font-size:14px;margin:14px 0 6px;font-weight:900}
+.ph p{margin:0 0 8px}
+.s{color:#5b5b60;font-size:12px}
+.crd{background:#fff;border:1px solid #dadad6;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.stg{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dadad6;border-radius:14px;padding:9px 12px;margin-bottom:7px;min-height:56px}
+.stg .n{width:28px;height:28px;border-radius:50%;background:#ebebe8;display:grid;place-items:center;font-weight:900;font-size:12px;flex:none}
+.stg .tx{flex:1;line-height:1.35}
+.stg .tx b{display:block;font-size:13.5px}
+.stg.lock{background:#f6f6f4;border-style:dashed}
+.stars{color:#d4a017;letter-spacing:1px;white-space:nowrap;font-size:12px}
+.bdg{font-size:11px;color:#5b5b60;white-space:nowrap}
+.talk{display:flex;gap:8px;margin:8px 0}
+.face{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;font-size:13px}
+.bub{flex:1;background:#fff;border:1px solid #dadad6;border-radius:4px 14px 14px 14px;padding:7px 10px;font-size:12.5px;line-height:1.55}
+.bub small{display:block;font-size:10.5px;color:#5b5b60}
+.tg{width:36px;height:22px;border-radius:11px;background:#d4d4d8;position:relative;cursor:pointer;transition:background .2s;flex:none}.tg i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}.tg.on{background:#34c759}.tg.on i{left:16px}
+.sws{display:flex;gap:4px;margin:6px 0}
+.sws i{flex:1;height:30px;border-radius:6px;box-shadow:inset 0 0 0 1px #0001}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;background:#ebebe8;margin:0 4px 4px 0}
+.chip.new{background:#2e9d57;color:#fff}
+.chip.on{background:#1b1b1d;color:#fff}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.opt{height:58px;border-radius:12px;border:3px solid transparent;box-shadow:inset 0 0 0 1px #0002}
+.opt.ok{border-color:#2e9d57}
+.chs{display:grid;gap:6px;margin:8px 0}
+.ch{background:#fff;border:1px solid #dadad6;border-radius:12px;padding:8px 12px;font-weight:700;font-size:13px}
+.ch.ok{border:2px solid #2e9d57;background:#eef8f1}
+.ch.ng{border:2px solid #c9473b;background:#fbeeec}
+.bar{height:6px;border-radius:3px;background:#ebebe8;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:#1b1b1d}
+.score{font-size:40px;font-weight:900;line-height:1.1;text-align:center}
+.tabbar{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #dadad6;padding:6px 6px 22px}
+.tabbar span{text-align:center;font:700 11px "Zen Maru Gothic",sans-serif;color:#5b5b60;padding:6px 0;border-radius:10px}
+.tabbar span b{display:block;width:18px;height:18px;margin:0 auto 2px;border-radius:6px;border:2px solid currentColor}
+.tabbar span.on{color:#1b1b1d}
+.tabbar span.on b{background:#1b1b1d}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.cn{background:#fff;border:1px solid #dadad6;border-radius:10px;padding:5px;font-size:11px;line-height:1.3}
+.cn i{display:block;height:34px;border-radius:6px;margin-bottom:4px}
+.cn.lock{color:#9a9aa0;border-style:dashed}
+.cn.lock i{background:repeating-linear-gradient(45deg,#ebebe8 0 5px,#f6f6f4 5px 10px)}
+.ipt{background:#fff;border:1px solid #dadad6;border-radius:10px;padding:7px 10px;color:#9a9aa0;font-size:13px;margin:6px 0}
+.mini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(7,16px);gap:3px;margin:6px auto;max-width:200px}
+.mini i{border-radius:4px}
+.lst{background:#fff;border:1px solid #dadad6;border-radius:14px;overflow:hidden;margin-bottom:10px}
+.lst div{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;border-top:1px solid #ebebe8;font-size:13px}
+.lst div:first-child{border-top:0}
+.prop-flag{position:absolute;top:13px;left:70px;font:700 10px "BIZ UDPGothic",sans-serif;color:#2f63c9;background:#eaf0fb;border:1.5px dashed #2f63c9;border-radius:999px;padding:0 7px;z-index:2}
+/* 全体図 */
+.map{width:100%;max-width:400px;display:grid;gap:10px}
+.mg{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mg h4{margin:0 0 6px;font-size:13px}
+.mg .chips{display:flex;flex-wrap:wrap;gap:5px}
+.mg button{font:700 12px "BIZ UDPGothic",sans-serif;border-radius:8px;padding:4px 8px;cursor:pointer;background:var(--ink);color:var(--panel);border:1.5px solid var(--ink)}
+.mg button.p{background:var(--proSoft);color:var(--pro);border:1.5px dashed var(--pro)}
+.flow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.flow span{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+/* 説明 */
+.doc h2{font-size:clamp(24px,2.4vw,32px);line-height:1.15;margin:4px 0 6px;letter-spacing:-.02em}
+.doc .meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;color:var(--sub);margin-bottom:10px}
+.doc code{font-size:12.5px;background:var(--soft);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+.role{font-size:16px;margin:0 0 16px;max-width:62ch}
+.sec{border-top:1px solid var(--line);padding:12px 0 6px}
+.sec h3{font-size:14px;margin:0 0 6px}
+.sec ul{margin:0;padding-left:1.2em}
+.sec li{margin:3px 0;max-width:68ch}
+.sec li.p{list-style:none;margin-left:-1.2em;padding:2px 8px;border-left:3px dashed var(--pro);background:var(--proSoft);border-radius:0 8px 8px 0}
+.sec li.p::before{content:"提案 ";font-weight:700;color:var(--pro);font-size:12px}
+.sec li.q::marker{content:"？ ";color:var(--pro);font-weight:700}
+.links{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.links h4{margin:0 0 4px;font-size:12px;color:var(--sub)}
+.lk{display:inline-flex;align-items:center;gap:4px;font:700 13px "BIZ UDPGothic",sans-serif;border-radius:8px;padding:3px 9px;margin:0 4px 4px 0;cursor:pointer;background:var(--panel);color:var(--ink);border:1.5px solid var(--ink)}
+.lk.p{color:var(--pro);border:1.5px dashed var(--pro);background:var(--proSoft)}
+.none{font-size:13px;color:var(--sub)}
+.dec{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+textarea{width:100%;min-height:70px;font:16px/1.5 "BIZ UDPGothic",sans-serif;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--panel);color:var(--ink)}
+table.tb{border-collapse:collapse;width:100%;font-size:13.5px;margin:4px 0 8px}
+.tb th,.tb td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tb th{font-size:12px;color:var(--sub)}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media (max-width:900px){
+html,body{height:auto}
+.app{display:block;height:auto}
+.col{overflow:visible;padding:14px 16px}
+.nav{border:0;position:sticky;top:0;z-index:5;padding-bottom:8px;box-shadow:0 1px 0 var(--line)}
+.nav .lede,.nav .legend,.nav .tools{display:none}
+.nav .list{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.nav .grp{display:none}
+.it{flex:none;width:auto;border:1px solid var(--line)}
+.it .dc{display:none}
+.mid{padding:16px}
+.doc{border:0}
+.tools.bottom{display:grid}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* スマホ画面: すっきり版（枠線を減らし、余白と文字の大きさで分ける） */
+.scr{background:#fff;--af:"Noto Sans JP","Hiragino Sans",system-ui,sans-serif}
+.scr.f-maru{--af:"Zen Maru Gothic",sans-serif}
+.scr.f-ud{--af:"BIZ UDPGothic",sans-serif}
+.sbar{background:#fff}
+.pb{display:none}
+.body,.body *{font-family:var(--af)}
+.body{padding:0 18px 24px;font-size:14px;line-height:1.65}
+.body b,.ph h2,.ph h3,.a-top h1{font-weight:700}
+.a-top{margin:12px 0 14px;min-height:36px}
+.a-top h1{font-size:21px;line-height:1.25;letter-spacing:-.01em}
+.a-btn{border:0;background:#f2f2f0;border-radius:999px;font-weight:500;min-height:36px;padding:0 14px}
+.a-btn.m{background:#1b1b1d;color:#fff}
+.ph h3{font-size:12px;color:#8a8a90;font-weight:500;margin:20px 0 2px}
+.s{color:#7a7a80}
+.crd{border:0;background:#f5f5f3;border-radius:18px;padding:14px 16px;margin-bottom:10px}
+.stg{background:none;border:0;border-bottom:1px solid #eeeeec;border-radius:0;padding:12px 0;margin:0;min-height:60px}
+.stg .n{background:none;border:1px solid #dcdcd8;width:28px;height:28px;font-weight:500;font-size:12px;color:#5b5b60}
+.stg .tx b{font-size:15px;font-weight:500}
+.stg.lock{background:none;opacity:.4}
+.bdg{color:#9a9aa0}
+.talk{margin:10px 0}
+.face{width:26px;height:26px;font-size:11px}
+.bub{border:0;background:#f5f5f3;border-radius:16px;padding:9px 12px;font-size:13px}
+.chip{font-weight:500;padding:2px 10px}
+.ch{border:1px solid #e6e6e2;border-radius:14px;font-weight:500;padding:12px 14px;font-size:14px}
+.ch.ok{border:2px solid #2e9d57;background:#f1f9f3}
+.ch.ok::after{content:"○ 正解";float:right;color:#2e9d57;font-size:12px;font-weight:700}
+.ch.ng::after{content:"× ちがう";float:right;color:#c9473b;font-size:12px;font-weight:700}
+.opt{position:relative;border-radius:14px}
+.opt.ok::after{content:"○";position:absolute;right:6px;top:2px;color:#fff;font-weight:700;font-size:16px;text-shadow:0 0 3px #000a}
+.ipt{border:0;background:#f2f2f0;border-radius:12px;padding:10px 12px}
+.lst{border:0;background:#f5f5f3;border-radius:18px}
+.lst div{border-top-color:#e8e8e5;padding:13px 14px}
+.cn{border:0;background:#f5f5f3}
+.tabbar{border-top:1px solid #efefed;background:#fffffff2;padding:8px 4px 22px}
+.tabbar span{font:500 10.5px var(--af);color:#9a9aa0}
+.tabbar span svg{display:block;width:22px;height:22px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar span.on{color:#1b1b1d}
+</style>
+</head>
+<body>
+<div class="spec"></div>
+<div class="app">
+  <nav class="col nav">
+    <h1 class="t">いろどり工房<br>画面設計</h1>
+    <p class="lede">画面を選ぶか、真ん中のスマホを押して進む。黒は今あるもの、青い点線は提案（まだ作っていない）。</p>
+    <div class="legend"><span class="st">実装済み</span><span class="st c">実装済み＋変更案</span><span class="st p">提案</span></div>
+    <div class="list" id="list"></div>
+    <div class="tools">
+      <button class="b main copyall">判断をまとめてコピー</button>
+      <button class="b" id="clear">判断をすべて消す</button>
+    </div>
+  </nav>
+  <section class="col mid" id="mid">
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="表示する版">
+        <button data-mode="now" id="m-now">今のアプリ</button>
+        <button data-mode="next" id="m-next">提案を入れた形</button>
+      </div>
+      <div class="seg" role="group" aria-label="フォント"><button data-font="sys" id="f-sys">標準</button><button data-font="maru" id="f-maru">丸ゴシック</button><button data-font="ud" id="f-ud">UDゴシック</button></div><label class="chk"><input type="checkbox" id="hot"> 押せる所を表示</label>
+    </div>
+    <div id="stage"></div>
+    <div class="where" id="where"></div>
+  </section>
+  <article class="col doc" id="doc"></article>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+{
+/* ---- PCCS近似（アプリの src/color/pccs.ts と同じ値） ---- */
+const HA=[338,350,3,14,23,31,40,50,62,78,105,140,158,172,182,192,203,215,236,258,271,284,302,322];
+const TS={p:[60,89],ltg:[14,74],g:[12,48],dkg:[15,22],lt:[62,76],sf:[35,62],d:[30,44],dk:[40,24],b:[75,62],s:[70,44],dp:[75,28],v:[90,50]};
+const TPOS={p:[1,1],ltg:[1,3],g:[1,5],dkg:[1,7],lt:[2,1],sf:[2,3],d:[2,5],dk:[2,7],b:[3,2],s:[3,4],dp:[3,6],v:[4,4]};
+const c=(h,t)=>{const a=HA[((h-1)%24+24)%24],[s,l]=TS[t];return `hsl(${a} ${s}% ${l}%)`};
+const GY={W:'#f5f5f3',lt:'#bdbdbb',m:'#858584',dk:'#4d4d4c',Bk:'#1f1f1f'};
+
+/* ---- スマホ画面の部品 ---- */
+const PEOPLE={towa:['ト','#3d3d42','工房の親方 トワ'],shop:['商','#b5562e','商店街の会長'],cafe:['店','#5b7a4a','喫茶こもれび 店主'],school:['学','#3f5f99','デザイン学校の生徒']};
+const top=(t,back,right)=>`<div class="a-top">${back?`<span class="a-btn" data-go="${back}">←</span>`:''}<h1>${t}</h1>${right||''}</div>`;
+const talk=(w,t)=>{const p=PEOPLE[w];return `<div class="talk"><div class="face" style="background:${p[1]}">${p[0]}</div><div class="bub"><small>${p[2]}</small>${t}</div></div>`};
+const stg=(n,t,s,go,r='',lock)=>`<div class="stg${lock?' lock':''}" data-go="${go}"><span class="n">${n}</span><span class="tx"><b>${t}</b><span class="s">${s}</span></span>${r}</div>`;
+const sws=a=>`<div class="sws">${a.map(x=>`<i style="background:${x}"></i>`).join('')}</div>`;
+const btn=(t,go,m)=>`<span class="a-btn${m?' m':''}" data-go="${go}">${t}</span>`;
+const ICO={home:'<path d="M3 5.5h6a3 3 0 0 1 3 3V20a2.5 2.5 0 0 0-2.5-2.5H3z"/><path d="M21 5.5h-6a3 3 0 0 0-3 3V20a2.5 2.5 0 0 1 2.5-2.5H21z"/>',practice:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',zukan:'<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 1.9-1 1.4-2-.6-1.2.2-2.5 1.6-2.5h2a3.5 3.5 0 0 0 3.5-3.5c0-5-3.8-9-8.5-9z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/>',notes:'<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/>',settings:'<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'};
+const tab=on=>`<div class="tabbar">${[['home','授業'],['practice','実践'],['zukan','色図鑑'],['notes','ノート'],['settings','設定']].map(([g,t])=>`<span class="${g===on?'on':''}" data-go="${g}"><svg viewBox="0 0 24 24">${ICO[g]}</svg>${t}</span>`).join('')}</div>`;
+const st3=n=>`<span class="stars">${'★'.repeat(n)}${'☆'.repeat(3-n)}</span>`;
+const bigTone=h=>`<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 30px;grid-template-rows:repeat(7,26px);gap:4px;margin:4px 0">${Object.entries(TPOS).map(([t,[x,y]])=>`<i style="grid-column:${x};grid-row:${y} / span 2;background:${c(h,t)};border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:${TS[t][1]<58?'#fff':'#1b1b1d'}">${t}</i>`).join('')}${[['W','#f5f5f3'],['ltGy','#bdbdbb'],['mGy','#858584'],['dkGy','#4d4d4c'],['Bk','#1f1f1f']].map(([n,k],i)=>`<i style="grid-column:5;grid-row:${i+2}/span 1;background:${k};border-radius:6px;font-style:normal;font-size:8px;display:grid;place-items:center;color:${i<2?'#1b1b1d':'#fff'};box-shadow:inset 0 0 0 1px #0001">${n}</i>`).join('')}</div><p class="s" style="display:flex;justify-content:space-between;margin:0"><span>← 彩度 低い</span><span>高い →</span></p>`;
+const CVD={p:[[0.152286,1.052583,-0.204868],[0.114503,0.786281,0.099216],[-0.003882,-0.048116,1.051998]],d:[[0.367322,0.860646,-0.227968],[0.280085,0.672501,0.047413],[-0.01182,0.04294,0.968881]],t:[[1.255528,-0.076749,-0.178779],[-0.078411,0.930809,0.147602],[0.004733,0.691367,0.3039]]};
+const sim=(hex,k)=>{if(!k)return hex;const v=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);const m=CVD[k];return '#'+m.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]).map(x=>Math.min(1,Math.max(0,x))).map(x=>x<=.0031308?x*12.92:1.055*x**(1/2.4)-.055).map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')};
+const mini=h=>`<div class="mini">${Object.entries(TPOS).map(([t,[x,y]])=>`<i style="grid-column:${x};grid-row:${y} / span 2;background:${c(h,t)}" title="${t}"></i>`).join('')}<i style="grid-column:5;grid-row:1/span 7;background:linear-gradient(#f5f5f3,#1f1f1f)"></i></div>`;
+const garland=(fl,miss)=>`<svg viewBox="0 0 300 90" style="width:100%;display:block;margin:6px 0"><path d="M5 12 Q150 40 295 12" fill="none" stroke="#777" stroke-width="2"/>${fl.map((f,i)=>{const x=22+i*58,y=18+Math.sin((i+.5)/fl.length*Math.PI)*12;return i===miss?`<path d="M${x} ${y} h40 l-20 50 z" fill="none" stroke="#999" stroke-width="2" stroke-dasharray="5 4"/>`:`<path d="M${x} ${y} h40 l-20 50 z" fill="${f}"/>`}).join('')}</svg>`;
+
+/* ---- 画面データ ----
+   st: b=実装済み / c=実装済み＋変更案 / p=提案
+   feat/how の先頭が「＋」なら提案（右の欄で青く表示）
+   遷移は mock の data-go から自動で集める */
+const G=[['start','はじめに'],['main','下のタブ（5つ）'],['learn','単元で学ぶ'],['game','依頼ゲーム'],['lab','ラボ（見て触って確かめる）'],['tool','道具'],['exam','検定対策（有料の案）'],['etc','そのほか'],['acct','アカウント（ゲストでも遊べる）']];
+const S=[
+{id:'overview',g:'start',st:'b',nm:'全体の前提',map:true,
+ role:'このアプリ全体の決まりごと。画面ごとの話に入る前に、ここで前提をそろえる。',
+ feat:['対象: 色彩検定3級・2級をめざす人と、色を楽しく学びたい人。1級も最終的に出す（3級・2級のあと）','下のタブは5つ: 授業（検定の勉強）・実践（ゲーム感覚の問題）・色図鑑（級ごとの色名と出題）・ノート（単元ごとの用語と解説）・設定','学び方（授業）: 単元ごとに「解説 → 確認テスト → 依頼ゲーム」。順番は自由','実践: 検定を受けない人も、依頼ゲームだけで色と配色を学べる','色の名前や理屈を、実際に配色を決めながら覚える（作って覚える）','＋無料: ゲームと基本の解説。有料: 級ごとの検定パック（詳しい解説・追加の確認テスト・模擬試験）を買い切り。月額はなし'],
+ how:['今の形: Web（PWA）。ホーム画面に追加でき、オフラインでも動く','＋次: Capacitor で同じコードをiPhone・Androidアプリにし、ストアで課金','技術: TypeScript + React（Vite）。画面の切りかえはURLの#（例: #/u/tone/quiz）。スマホの戻るボタンがそのまま使える','色: PCCSの記号（色相1〜24 × 12トーン）をHSLの近似値で表示。正式な色票値ではない。src/color/pccs.ts だけ差し替えれば全画面が直る作り','保存: 進み具合はブラウザの localStorage（キー colorstudy-progress-v1）。サーバーには何も送らない','教材: 単元は src/content/units/ に1ファイル。目次は参考書の章立て P01〜P10 に合わせ、文章は独自','内容に自信がない所は「要確認」の印を出す。たくとさんがチェックして外す','正解・不正解は、色（緑・赤）だけでなく○×の記号や文字でも示す。色の見え方に関係なく分かるように。設定ではなく、いつもこの表示'],
+ qs:['依頼ゲームの判定基準（読みやすさは L*差40以上、看板は 色相まとまり40＋読みやすさ35＋落ち着き25 で仮置き）','PCCS対応表をどこまで正確にするか','有料の範囲と価格','Web版でも売るか、アプリ版だけで売るか']},
+{id:'title',g:'start',st:'p',nm:'タイトル画面',
+ mock:()=>`<div data-go="first" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f2f2f0;text-align:center"><span class="a-btn" data-go="settings" style="position:absolute;top:12px;right:14px">設定</span><svg viewBox="0 0 200 160" style="width:230px;margin-bottom:6px">${[...Array(12)].map((_,i)=>{const a=i/12*Math.PI*2-Math.PI/2;return `<circle cx="${100+Math.cos(a)*62}" cy="${84+Math.sin(a)*62}" r="15" fill="${c(i*2+2,'v')}"/>`}).join('')}<rect x="76" y="60" width="48" height="46" rx="6" fill="#fff" stroke="#1b1b1d" stroke-width="3"/><path d="M84 74h32M84 84h32M84 94h20" stroke="#1b1b1d" stroke-width="3" stroke-linecap="round"/></svg><div style="font-size:44px;font-weight:900;line-height:1.1;letter-spacing:.04em">コロル</div><p class="s" style="margin-top:6px">ようこそ、色の世界へ</p><p style="margin-top:60px;font-weight:700;font-size:13px;opacity:.7">画面をタップしてはじめる</p><p class="s" style="position:absolute;bottom:18px;font-size:10px">ver 0.1 ・ 色彩検定の公式教材ではありません</p></div>`,
+ role:'起動したときに出す画面。真ん中にタイトルとイラスト、すみに設定。画面のどこかをタップすると始まる。',
+ feat:['タイトル（アプリ名は検討中）、イラスト、小見出し「ようこそ、色の世界へ」、「画面をタップしてはじめる」','右上に設定ボタン','初回はタップすると「初回の案内」へ。2回目からはホーム（続きから）へ','いちばん下に版番号と、公式教材ではないことの一文'],
+ how:['初回かどうかは、端末に保存した「案内を終えたか」の印で分ける','データの読み込み（進み具合・購入状態の確認）はこの画面のうしろで済ませる。終わるまで「タップしてはじめる」を少し薄くしておく','アプリ版（Capacitor）では、起動直後の一瞬だけ出るスプラッシュ画面（ロゴだけ）のあとにこの画面が出る'],
+ qs:['毎回出すか、初回とアプリを開き直したときだけにするか','タイトルの絵を何にするか（親方のトワを出す、など）','BGMや効果音を入れるか']},
+{id:'first',g:'start',st:'p',nm:'初回の同意',
+ mock:()=>`<div style="padding-top:20px"></div><h2>はじめる前に</h2><p class="s">いろどり工房を使う前に、利用規約とプライバシーポリシーを確認してください。</p><div class="crd" style="font-size:12.5px;line-height:1.7"><b>かんたんに言うと</b><br>・登録しなくてもゲストで遊べます<br>・ゲストのデータは端末の中だけ<br>・登録した人だけ、メールと進み具合を保存します<br>・色は画面表示用の近似です。公式教材ではありません</div>${stg('文','利用規約・プライバシーポリシー','全文を読む','terms','<span>→</span>')}<div class="crd" style="font-size:13px"><b>☑</b> 同意する</div>${btn('はじめる','home',1)}`,
+ role:'最初の1回だけ出す画面。利用規約とプライバシーポリシーに同意してもらう。',
+ feat:['要点を4行で見せる（ゲストで遊べる、データの扱い、近似色、公式教材ではない）','全文は「利用規約・プライバシーポリシー」から読める','「同意する」にチェックしないと「はじめる」を押せない'],
+ how:['同意した日時と規約の版を端末に保存。規約を変えたら、もう一度この画面を出す','この時点で端末の中にゲスト用のIDを作る。サーバーには送らない','2回目以降はタイトルから授業へ直接進む'],
+ qs:[]},
+{id:'home',g:'main',st:'c',nm:'授業（今のホーム）',route:'#/',file:'src/screens/Home.tsx',
+ mock:()=>`<h2 style="font-size:26px;margin-top:14px">いろどり工房</h2><p class="s">解説を読んで、確認テストを解いて、依頼をこなして覚える。</p>${sws([2,6,10,14,18,22].map(h=>c(h,'v')))}${talk('towa','ようこそ、いろどり工房へ。読むだけじゃなく、手を動かして覚えていこう。')}<h3>もくじ</h3><div class="s"><b>P01</b> 色の表示と表色系</div>${stg('','トーンで色をそろえる','3級・星 5/12','unit','<span>→</span>')}<div class="s"><b>P02</b> 色の効果と色彩心理 ― 準備中</div><div class="s"><b>P03</b> 光と色 ― 準備中</div><div class="s"><b>P04</b> 眼のしくみとUD ― 準備中</div><div class="s">… P10まで</div><p class="s" style="font-size:10.5px;margin-top:10px">色は画面表示用の近似です。公式教材ではありません。</p>`,
+ next:()=>`<div class="a-top"><h1>授業</h1></div><div class="a-row" style="margin-top:0"><span class="a-btn m">3級</span><span class="a-btn" data-go="shop">2級</span><span class="a-btn" style="color:#9a9aa0">1級 準備中</span></div><div class="crd" data-go="unit" style="margin-top:10px"><span class="s">続きから</span><br><b>色の表示と表色系 ・ トーンで色をそろえる</b><div class="bar"><i style="width:60%"></i></div></div><div class="crd" data-go="review" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span><b>復習</b> <span class="s">間違えた問題 7問</span></span><span>→</span></div><h3>3級の単元</h3>${stg('1','色の表示と表色系','4パート','chapter','<span class="bdg">35%</span>')}${stg('2','色の効果と色彩心理','4パート','chapter','<span class="bdg">0%</span>')}${stg('3','光と色','4パート','chapter','<span class="bdg">0%</span>')}${stg('4','眼のしくみとユニバーサルデザイン','2パート','chapter','<span class="bdg">0%</span>')}${stg('5','色彩調和と配色','3パート','chapter','<span class="bdg">0%</span>')}${stg('6','慣用色名','2パート','chapter','<span class="bdg">0%</span>')}${stg('7','ファッション','2パート','chapter','<span class="bdg">0%</span>')}${stg('8','インテリア','2パート','chapter','<span class="bdg">0%</span>')}<div class="crd" data-go="exam-top" style="margin-top:8px"><b>模擬試験</b><br><span class="s">3級パック</span></div>${tab('home')}`,
+ role:'検定の勉強をする場所。級を選び、参考書の章立て（P01〜P10）に沿って単元を進める。',
+ feat:['単元ごとの進み具合','近似色と、公式教材ではないことの注意書き','＋下のタブの1つめ「授業」。今のホームをここに置きかえる','＋上で級を切りかえ: 3級 / 2級 / 1級（1級は準備中で、あとから足す）','＋級の下には単元だけを番号つきで並べる。押すとその単元のパート一覧へ','＋参考書の「P01」のような記号は画面に出さない（教科書ではないので）。並び順の参考にだけ使う','＋「続きから」: 最後に触った単元','＋「復習」: 間違えた問題がたまっていたら数を出す','＋模擬試験への入口'],
+ how:['目次は src/content/index.ts の CHAPTERS。級ごとに目次を持てるよう、grade で分ける（今の Unit 型に grade: 3 | 2 がある。1 を足す）','進み具合は保存してある lessonDone・quizBest・stars から計算','＋続きからは「最後に開いた画面」を保存して作る'],
+ qs:['2級の単元を見せるか、買うまで隠すか','1級は内容が大きく変わる（記述・実技寄り）。授業の作り方を同じにできるか']},
+{id:'practice',g:'main',st:'p',nm:'実践',
+ mock:()=>`<div class="a-top"><h1>実践</h1></div><p class="s">検定を受けない人も。ゲーム感覚で、色と配色を手で覚える。</p>${[['配色をつくる','看板・差し色・文字色','prac-cat',[c(12,'dk'),c(12,'ltg'),c(12,'p'),c(8,'v')],'エンドレス最高 12問'],['色を見る目','間違い探し・トーン合わせ・対比','prac-cat',[c(2,'sf'),c(8,'sf'),c(14,'d'),c(20,'sf')],''],['ラボ','色相環・トーン図・混色・照明・マンセル・見え方','lab-list',[c(2,'v'),c(8,'v'),c(14,'v'),c(20,'v')],''],['色あて（難易度MAX）','カラーコード・RGB・CMYK','g-hex',['#3a7fb8','#c0504d','#9bbb59','#f2c314'],'最高 91点']].map(([t,sub,go,cs,m])=>`<div class="crd" data-go="${go}" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">${t}</b><span class="s">${m}</span></div><span class="s">${sub}</span>${sws(cs)}</div>`).join('')}${tab('practice')}`,
+ role:'実践の入口。テーマ（配色をつくる / 色を見る目 / ラボ / 色あて）だけを並べ、押すとそのテーマの画面へ。',
+ feat:['テーマのカードを4つだけ並べる。問題の一覧はテーマの画面に分ける（スクロールが長くならない）','カードには、エンドレスの最高記録など、ひとことだけ。星の合計は出さない','検定を受けない人も、ここから遊べる'],
+ how:['テーマの中身は単元の依頼データ（games）を「テーマ」で集めて作る。授業の依頼と同じゲームで、星も共通'],
+ qs:['実践は全部無料にするか']},
+{id:'chapter',g:'learn',st:'p',nm:'単元（パート一覧）',
+ mock:()=>`${top('色の表示と表色系','home','')}<p class="s">3級 ・ 4パート ・ 進み具合 35%</p><div class="bar"><i style="width:35%"></i></div>${stg(1,'色の三属性','色相・明度・彩度','unit','<span class="bdg">準備中</span>',1)}${stg(2,'色相環とPCCSの記号','24色相と記号の読み方','unit','<span class="bdg">準備中</span>',1)}${stg(3,'トーンで色をそろえる','解説 ・ テスト ・ 依頼4','unit','<span class="bdg">60%</span>')}${stg(4,'無彩色と明度','白・灰・黒の段階','unit','<span class="bdg">準備中</span>',1)}<h3>まとめ</h3>${stg('問','単元のまとめテスト','4パートから20問','quiz','<span class="bdg">まだ</span>')}`,
+ role:'1つの単元（P01など）の中を、いくつかのパートに分けて並べる。パートを選ぶと、その解説・確認テスト・依頼の画面へ。',
+ feat:['単元の進み具合（パートの進み具合の平均）','パートの一覧。それぞれ中身（解説・テスト・依頼の数）と進み具合','単元のまとめテスト（パートをまたいだ問題）'],
+ how:['今のアプリの「単元」（トーンで色をそろえる）は、ここでは1つのパートになる。データの型は Unit のまま使い、単元ごとに「どのパートを持つか」の表を足す','目次は src/content/index.ts の CHAPTERS がそのまま「単元」になる（units → parts に名前を変える）','パートの文章は独自。参考書の章立ては並び順の参考にだけ使う'],
+ qs:['各単元を何パートに分けるか（たくとさんの参考書の節に合わせる）','単元のまとめテストを入れるか','パートは順番に開くか、最初から全部選べるか']},
+{id:'prac-cat',g:'main',st:'p',nm:'実践のテーマ（例: 配色をつくる）',
+ mock:()=>`${top('配色をつくる','practice','')}<div class="crd" data-go="g-sign" style="background:#1b1b1d;color:#fff"><b style="font-size:16px">エンドレス</b><br><span style="font-size:12.5px;opacity:.8">依頼が次々に出る。3回失敗で終わり</span><div style="font-size:12px;opacity:.8;margin-top:4px">最高 12問</div></div><h3>依頼の種類を選んで練習</h3>${stg('','看板を全部決める','背景・文字・縁取り','g-sign',st3(1))}${stg('','差し色を1つ選ぶ','アクセントカラー','g-accent',st3(1))}${stg('','文字の色を選ぶ','読みやすさとトーンオントーン','g-text',st3(2))}<h3>むずかしさ</h3><div class="a-row" style="margin-top:4px"><span class="a-btn">やさしい</span><span class="a-btn m">ふつう</span><span class="a-btn">むずかしい</span></div>`,
+ role:'テーマの中の画面。依頼の種類ごとに練習でき、「エンドレス」で毎回ちがう問題がずっと続く。',
+ feat:['エンドレス: 種類をまぜて、毎回ちがう依頼が次々に出る。3回失敗で終わり、何問続いたかを記録','種類を選んで練習（今の依頼と同じ）','むずかしさを選ぶ（まぎらわしい色の近さが変わる）','色を見る目・ラボなど、ほかのテーマも同じ形'],
+ how:['今のゲームも、色は毎回ランダムに作っている（同じ問題がくり返されるわけではない）。エンドレスは、その作り方を止めずに回し続けるだけ','看板のような「全部決める」依頼は、お店の雰囲気（落ち着き・にぎやか・さわやか・高級感…）と看板の形をくみ合わせて依頼文を作る。決まりごと（採点の基準）は雰囲気ごとに用意する','無限に見えるが、雰囲気の種類は最初10個ほど。少しずつ足す'],
+ qs:['エンドレスの終わり方（3回失敗 / 時間制限）','雰囲気ごとの採点基準をどう決めるか']},
+{id:'unit',g:'learn',st:'c',nm:'パート（解説・テスト・依頼）',route:'#/u/tone',file:'src/screens/UnitPage.tsx',
+ mock:()=>`${top('トーンで色をそろえる','home')}<p class="s">P01 ／ 3級 ― 明るさと鮮やかさをまとめた「トーン」で、配色をそろえる</p>${talk('towa','まず解説をざっと読んで、確認テストで手ごたえを見て、それから依頼に挑戦しよう。')}<h3>1. 解説</h3>${stg('本','解説を読む','5ページ','lesson','<span class="bdg">読んだ</span>')}<h3>2. 確認テスト</h3>${stg('問','確認テスト','10問','quiz','<span class="bdg">最高 8/10</span>')}<h3>3. 依頼</h3>${stg(1,'依頼① 商店街のガーランド','1枚だけ足りない旗の色を選ぶ','g-garland',st3(3))}${stg(2,'依頼② 浮いているクッション','1つだけトーンが違うものを見つける','g-odd',st3(2))}${stg(3,'依頼③ ショップカードの文字','背景に合う文字色を1つ選ぶ','g-text',st3(0))}${stg(4,'依頼④ 喫茶こもれびの看板','背景・文字・縁取りを全部決める','g-sign',st3(0))}`,
+ next:()=>`${top('トーンで色をそろえる','chapter')}<p class="s">P01 ／ 3級</p><h3>1. 解説</h3>${stg('本','基本の解説','5ページ・無料','lesson','<span class="bdg">読んだ</span>')}${stg('鍵','詳しい解説','検定に出る細かい所・3級パック','shop','<span class="bdg">有料</span>',1)}<h3>2. 確認テスト</h3>${stg('問','確認テスト','10問','quiz','<span class="bdg">最高 8/10</span>')}${stg('鍵','追加の確認テスト','30問・3級パック','shop','<span class="bdg">有料</span>',1)}<h3>3. 依頼（1か所だけ選ぶ）</h3>${stg(1,'依頼① 商店街のガーランド','トーン合わせ','g-garland',st3(3))}${stg(2,'依頼② 浮いているクッション','浮いた1色の間違い探し','g-odd',st3(2))}${stg(3,'依頼③ ショップカードの文字','文字色','g-text',st3(0))}${stg(4,'依頼 ポスターの差し色','差し色','g-accent',st3(0))}<h3>4. 依頼（全部決める）</h3>${stg(5,'依頼④ 喫茶こもれびの看板','背景・文字・縁取り','g-sign',st3(0))}`,
+ role:'1つの単元のハブ。解説・確認テスト・依頼ゲームへ分かれる。',
+ feat:['解説（ページ数と「読んだ」印）','確認テスト（問題数と最高点）','依頼ゲームの一覧と、それぞれの星','＋単元の中の1パートとして表示し、もどると単元（パート一覧）へ','＋無料の「基本の解説」と、有料の「詳しい解説」「追加の確認テスト」を同じ画面に並べ、鍵の印で分ける','＋依頼を「1か所だけ選ぶ」と「全部決める」の2段に分け、難しさの順を見せる'],
+ how:['単元のデータ（Unit 型）に lesson・quiz・games・terms が入っている','有料かどうかは Unit / LessonPage の access（free・grade3・grade2）で持つ。型はもうあるが、今は全部無料として動く','＋鍵の判定は「購入済みの級」と access を比べるだけにする'],
+ qs:['順番を強制するか（テストに受からないと依頼が開かない、など）。今は自由','有料部分を鍵つきで見せるか、隠すか']},
+{id:'lesson',g:'learn',st:'c',nm:'解説',route:'#/u/tone/lesson/1',file:'src/screens/Lesson.tsx',
+ mock:()=>`${top('トーンで色をそろえる','unit')}<div class="bar"><i style="width:40%"></i></div><p class="s">2 / 5</p><h2>トーン図を読む</h2><p>横は鮮やかさ、縦は明るさ。右へ行くほど鮮やかで、上へ行くほど明るい。</p><div class="crd">${mini(2)}<p class="s" style="text-align:center">色相をタップすると、その色相の12トーンに切りかわる</p></div><div class="crd" style="border-left:4px solid #1b1b1d"><b>ポイント</b><br>色相が違っても、同じトーンなら似たイメージになる。</div><div class="a-row">${btn('← 前','lesson')}${btn('次へ','lesson',1)}</div><div class="a-row">${btn('最後のページ: 確認テストへ','quiz',1)}</div>`,
+ next:()=>`${top('トーンで色をそろえる','unit')}<div class="bar"><i style="width:40%"></i></div><p class="s">2 / 5</p><h2>トーン図を読む</h2><p>横は鮮やかさ、縦は明るさ。右へ行くほど鮮やかで、上へ行くほど明るい。</p><div class="crd">${mini(2)}</div><div class="crd" data-go="lab-tone" style="display:flex;justify-content:space-between;align-items:center"><span><b>トーン図ラボでさわってみる</b><br><span class="s">色相を変えて12トーンを見比べる</span></span><span>→</span></div><div class="crd" style="border-left:4px solid #1b1b1d"><b>ポイント</b><br>色相が違っても、同じトーンなら似たイメージになる。</div><div class="a-row">${btn('← 前','lesson')}${btn('次へ','lesson',1)}</div><div class="a-row">${btn('最後のページ: 確認テストへ','quiz',1)}</div>`,
+ role:'単元の解説を1ページずつ読む。色見本やトーン図を触りながら読める。',
+ feat:['段落・ポイント・色見本・トーン図・表を組み合わせたページ','上に進み具合のバー','最後のページの「確認テストへ」で「読んだ」になる','内容に自信がない所には「要確認」の印（たくとさんのチェック用）','＋有料ページは鍵つき（LessonPage.access）','＋関係するラボへのボタン（例: トーン図ラボでさわってみる）。解説の部品に「ラボへのリンク」を足すだけ'],
+ how:['ページは部品（Block）の並び: p / point / swatches / toneMap / table','本文の **太字** は太字になる','読み終わりは finishLesson で lessonDone に保存','要確認の印は review フィールドに書き、VITE_HIDE_REVIEW=1 でビルドすると消える'],
+ qs:['解説の中に小問（1問だけ答える）を挟むか','用語をタップしたら説明が出るようにするか']},
+{id:'quiz',g:'learn',st:'b',nm:'確認テスト',route:'#/u/tone/quiz',file:'src/screens/Quiz.tsx',
+ mock:()=>`${top('確認テスト','unit')}<p class="s">3 / 10</p><div class="crd"><p><b>この色のトーンは？</b></p>${sws([c(6,'sf')])}</div><div class="chs"><div class="ch">ペール（p）</div><div class="ch ok">ソフト（sf）</div><div class="ch">ダル（d）</div><div class="ch">ライトグレイッシュ（ltg）</div></div>${talk('towa','正解。白っぽさより、少しくすんだやわらかさがあるからソフトだね。')}<p><span class="chip new">＋ トーン</span><span class="s">用語ノートに書き込んだ</span></p>${btn('次の問題','quiz',1)}<div class="a-row">${btn('（10問目のあと）結果へ','quiz-result')}</div>`,
+ role:'単元の理解を4択で確かめる。答えるとすぐ解説が出る。',
+ feat:['固定の問題（8問）＋毎回変わる問題（2問）で10問','選ぶとすぐ正誤と解説','問題に結びついた用語が用語ノートに書き込まれる（新しい用語は緑の札）'],
+ how:['固定の問題は単元データの quiz、毎回変わる問題は quizExtra（色を見てトーンを答える問題を自動で作る）','最後の問題のあとで最高点（quizBest）を保存','＋間違えた問題を保存して「復習」できるようにする（今は保存していない）'],
+ qs:['問題の順番を毎回シャッフルするか','合格ライン（例: 8問以上）を決めて、単元に「合格」印をつけるか']},
+{id:'quiz-result',g:'learn',st:'c',nm:'テスト結果',route:'#/u/tone/quiz（最後）',file:'src/screens/Quiz.tsx',
+ mock:()=>`${top('確認テスト','unit')}<div class="crd" style="text-align:center"><div class="score">8 / 10</div><p class="s">最高点 8</p></div>${talk('towa','いい調子。トーンの名前と見た目が結びついてきたね。次は依頼で手を動かしてみよう。')}<p class="s">今回書き込んだ用語</p><p><span class="chip new" data-go="notes">トーン</span><span class="chip" data-go="notes">明清色・暗清色・中間色</span></p><div class="a-row">${btn('もう一度','quiz')}${btn('単元へ','unit',1)}</div>`,
+ next:()=>`${top('確認テスト','unit')}<div class="crd" style="text-align:center"><div class="score">8 / 10</div><p class="s">最高点 8</p></div><h3>間違えた問題</h3><div class="crd"><b>× ダル（d）とソフト（sf）</b><p class="s" style="margin:4px 0 6px">ダルはソフトより暗くにごったトーン</p><span class="chip" data-go="lesson">解説のトーン図へ →</span><span class="chip" data-go="lab-tone">トーン図ラボで見る →</span></div><div class="crd"><b>× トーナル配色</b><p class="s" style="margin:4px 0 6px">中間色でまとめた配色</p><span class="chip" data-go="lesson">解説へ →</span></div><p class="s">この2問は「復習」に入りました</p><div class="a-row">${btn('復習を見る','review')}${btn('単元へ','unit',1)}</div>`,
+ role:'10問の結果と、書き込まれた用語を見せる。',
+ feat:['正解数と最高点','親方のひとこと（点数で変わる）','今回の用語。押すと用語ノートへ','もう一度 / 単元へ','＋間違えた問題を一覧にし、それぞれ「解説へ」「ラボで見る」のボタン','＋間違えた問題は自動で「復習」に入る'],
+ how:['同じ Quiz.tsx の中で、問題が終わったら結果表示に切りかわる（URLは同じ）'],
+ qs:['＋間違えた問題だけをもう一度、を付けるか']},
+{id:'g-garland',g:'game',st:'b',nm:'依頼① ガーランド',dc:'1か所',route:'#/u/tone/game/tone-garland',file:'src/screens/Game.tsx',
+ mock:()=>`${top('依頼① 商店街のガーランド','unit')}<p class="s">1 / 5</p>${talk('shop','旗飾り、1枚だけ色が抜けちゃってね。ほかの旗と「同じ調子」になる色を選んでくれないかい？')}<div class="crd">${garland([3,8,13,18,23].map(h=>c(h,'lt')),2)}</div><p><b>点線の旗に入る色はどれ？</b></p><div class="opts"><i class="opt" style="background:${c(13,'d')}"></i><i class="opt ok" style="background:${c(13,'lt')}"></i><i class="opt" style="background:${c(13,'dp')}"></i><i class="opt" style="background:${c(13,'b')}"></i></div><div class="a-row">${btn('（5問目のあと）結果へ','g-result',1)}</div>`,
+ role:'同一トーン配色を体で覚える。色相は気にせず「調子」で選ぶ。',
+ feat:['5本の旗のうち1本が空。そこに入る色を4つから選ぶ','選択肢は全部同じ色相で、トーンだけ違う（色相で選べないようにする）','5問。後ろの問題ほど、まぎらわしい（近い）トーンが選択肢に出る'],
+ how:['問題は makePickToneRound（src/game/toneGames.ts）。画面と切り離した関数で、テストあり','難しさはトーン図上の距離で決める。遠いトーンから近いトーンへ','星: 5問全問正解で★3、6割以上で★2、それ以外★1（starsForCorrect）'],
+ qs:['問題数5で足りるか']},
+{id:'g-odd',g:'game',st:'b',nm:'依頼② クッション',dc:'1か所',route:'#/u/tone/game/tone-odd',file:'src/screens/Game.tsx',
+ mock:()=>`${top('依頼② 浮いているクッション','unit')}<p class="s">2 / 5</p>${talk('cafe','ソファのクッション、どれか1つが浮いてる気がするんです。')}<div class="crd" style="padding:14px 10px 10px"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${[[2,'sf'],[6,'sf'],[10,'sf'],[14,'d'],[18,'sf'],[22,'sf']].map(([h,t])=>`<i style="height:46px;border-radius:12px;background:${c(h,t)}"></i>`).join('')}</div><div style="height:22px;border-radius:8px;background:#8a7a6a;margin-top:6px"></div></div><p><b>1つだけトーンが違うクッションをタップしよう。</b></p><details class="crd"><summary class="s">ヒント</summary><p class="s">色相ではなく「うすい・暗い・くすんだ」の感じで見比べよう。</p></details>${btn('（5問目のあと）結果へ','g-result',1)}`,
+ role:'浮いた1色を見つける間違い探し。トーンイントーンの感覚を育てる。',
+ feat:['6つのうち1つだけトーンが違う。それをタップ','色相はばらばら、トーンだけが手がかり','後ろの問題ほど、違うトーンが近くなる'],
+ how:['makeOddOneRound が作る。違うトーンの選び方は依頼①と同じ距離の考え方','星の付け方は依頼①と同じ'],
+ qs:['時間制限をつけるか（今はなし）']},
+{id:'g-text',g:'game',st:'b',nm:'依頼③ 文字色',dc:'1か所',route:'#/u/tone/game/tone-text',file:'src/screens/Game.tsx',
+ mock:()=>`${top('依頼③ ショップカードの文字','unit')}<p class="s">1 / 5</p>${talk('school','背景と「同じ色の仲間」でまとめたいけど、文字はちゃんと読めるようにしたくて。')}<div style="background:${c(18,'p')};border-radius:14px;padding:22px 16px;text-align:center;margin:8px 0;box-shadow:0 6px 14px #0002"><div style="font-size:22px;font-weight:900;color:${c(18,'dk')}">AOI BOOKS</div><div style="font-size:11px;color:${c(18,'dk')}">open 10:00 – 19:00</div></div><p class="s">背景: 18 B・ペール</p><div class="opts">${[['dk',1],['lt',0],['sf',0],['dkg',0]].map(([t,ok])=>`<div class="opt${ok?' ok':''}" style="background:#fff;display:grid;place-items:center;font-weight:900;font-size:22px;color:${c(18,t)}">Aa</div>`).join('')}</div>${btn('これにする','g-text',1)}<div class="a-row">${btn('（5問目のあと）結果へ','g-result')}</div>`,
+ role:'トーンオントーン配色。同じ色相のまま明るさの差で読ませる。',
+ feat:['背景色が決まっている。文字の色を4つから選ぶ','選んだ色はその場でカードに反映され、「これにする」で決定','正解は「同じ色相で、明るさの差が大きい」色。外れは理由つきで説明'],
+ how:['makeTextColorRound が作る。明るい背景には暗いトーン、暗い背景には明るいトーンが正解','読みやすさは Lab の L*（明るさ）の差で判定。40以上で読める、20未満で読めない【仮の基準】'],
+ qs:['判定を L*差にするか、WCAGのコントラスト比（4.5:1など）にするか。コントラスト比はアプリの中にもう計算関数がある']},
+{id:'g-sign',g:'game',st:'b',nm:'依頼④ 看板',dc:'全部',route:'#/u/tone/game/tone-sign',file:'src/screens/Game.tsx',
+ mock:()=>`${top('依頼④ 喫茶こもれびの看板','unit')}${talk('cafe','森の中みたいに、落ち着いたお店なんです。でも、文字はちゃんと読めるように。')}<svg viewBox="0 0 300 120" style="width:100%;display:block;border-radius:12px;margin:6px 0"><rect width="300" height="120" fill="#d8d6cf"/><rect x="30" y="18" width="240" height="84" rx="10" fill="${c(12,'dk')}" stroke="${c(12,'ltg')}" stroke-width="5"/><text x="150" y="70" text-anchor="middle" font-size="28" font-weight="900" font-family="Zen Maru Gothic" fill="${c(12,'p')}">こもれび</text></svg><div class="grid3">${[['背景',c(12,'dk')],['文字',c(12,'p')],['縁取り',c(12,'ltg')]].map(([n,k],i)=>`<span class="a-btn" style="gap:6px;${i==1?'border:2px solid #1b1b1d':''}"><i style="width:14px;height:14px;border-radius:4px;background:${k}"></i>${n}</span>`).join('')}</div><div class="sws" style="margin-top:8px">${[2,6,10,12,14,18,22].map(h=>`<i style="height:22px;background:${c(h,'v')}"></i>`).join('')}</div><div class="crd">${mini(12)}</div>${btn('見てもらう','g-result',1)}`,
+ role:'全部決める依頼。背景・文字・縁取りの3か所を、色相とトーン図から自由に選ぶ。',
+ feat:['部位（背景 / 文字 / 縁取り）を選び、色相とトーン図で色を決める。看板はその場で変わる','「見てもらう」で点数と、良かった所・直す所が出る','条件を満たすと配色技法の名前（トーンオントーン、トーナル）がつく','＋「配色ノートに保存」で作品を残す'],
+ how:['採点は judgeCafeSign（100点）【仮の基準】','色相のまとまり 40点: 使った色の色相差が3以内なら満点','読みやすさ 35点: 背景と文字の L*差が40以上。縁取りで区切れていても可','落ち着き 25点: v・b・s の派手なトーンを使っていない','星: 85点以上★3、60点以上★2'],
+ qs:['採点の配点と基準','依頼ごとに採点を変えるか（お店の雰囲気によって「落ち着き」が「にぎやかさ」になる、など）','答えが1つに決まらない問題なので、模範解答を見せるか']},
+{id:'g-hex',g:'game',st:'p',nm:'色あて（難易度MAX）',dc:'MAX',
+ mock:()=>`${top('色あて','practice','')}<p class="s">3 / 5 ・ 難易度MAX ・ 色 → 答え</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 12px"><div><p class="s" style="margin:0 0 2px">お題</p><div style="height:96px;border-radius:14px;background:#3a7fb8"></div></div><div><p class="s" style="margin:0 0 2px">あなたの色</p><div style="height:96px;border-radius:14px;background:#4a78c0"></div></div></div><div class="a-row" style="margin:0 0 8px"><span class="a-btn">コード</span><span class="a-btn m">RGB</span><span class="a-btn">CMYK</span></div><div class="crd" style="padding:10px 14px">${[['R','#e33',29,74],['G','#3b3',47,120],['B','#36e',75,192]].map(([n,k,v,x])=>`<div style="display:flex;align-items:center;gap:10px;font-size:12px"><b style="width:12px">${n}</b><div class="bar" style="flex:1;margin:8px 0"><i style="width:${v}%;background:${k}"></i></div><span style="width:26px;text-align:right">${x}</span></div>`).join('')}<div class="ipt" style="margin:8px 0 0;text-align:center;color:#1b1b1d;font-weight:700;font-size:17px;letter-spacing:.06em">#4A78C0</div></div>${btn('これで答える','g-hex',1)}${talk('towa','正解は #3A7FB8。近さ 91点。青（B）が少し強すぎたね。')}<div class="a-row">${btn('（5問目のあと）結果へ','g-result')}</div>`,
+ role:'難易度MAXの色あて。画面の色を、カラーコード・RGB・CMYKのどれか好きな方法で当てる。逆に、コードを見て色を選ぶ問題も。',
+ feat:['答え方を3つから選べる: コードを打つ（#RRGGBB）/ RGBのつまみ / CMYKのつまみ。どれで動かしても、ほかの表示も連動して変わる','色 → 答え: 出てきた色と同じ色を作る','答え → 色: #3A7FB8（または CMYK の値）を見て、4つの色から選ぶ。外れの3色は正解のすぐ近くの色から作る','問題が進むほど、外れの色を正解に近づける（色の差 ΔE を小さくする）','ぴったりは無理なので「近さ」で100点満点。答えのあと「どの光（インク）が多すぎた・足りない」を教える'],
+ how:['近さは2つの色の差（Lab の色差 ΔE）で計算。人の目の感じ方に近い。アプリの中にもう Lab 変換がある','CMYK は画面の上での簡易換算（RGB ⇄ CMYK の計算式）。本物の印刷の色とはずれる、と一言出す。印刷では紙やインクで色が変わるため','RGB は授業の「加法混色」、CMYK は「減法混色」とつなげる'],
+ qs:['答えた方法で点数を変えるか（コード直打ちは高得点、など）']},
+{id:'g-result',g:'game',st:'b',nm:'依頼の結果',file:'src/screens/Game.tsx',
+ mock:()=>`${top('依頼① 商店街のガーランド','unit')}<div class="crd" style="text-align:center"><div class="score">4 / 5</div><div class="stars" style="font-size:26px">★★☆</div></div>${talk('shop','おお、ずいぶん華やかになった！ 1枚だけちょっと浮いたけど、十分さ。')}<p class="s">用語ノートに書き込んだ</p><p><span class="chip new" data-go="notes">同一トーン配色</span></p><div class="a-row">${btn('もう一度','g-garland')}${btn('単元へ','unit',1)}</div>`,
+ next:()=>`${top('依頼① 商店街のガーランド','unit')}<div class="crd" style="text-align:center"><div class="score">4 / 5</div><div class="stars" style="font-size:26px">★★☆</div></div>${talk('shop','おお、ずいぶん華やかになった！')}<p><span class="chip new" data-go="notes">同一トーン配色</span></p><div class="crd" data-go="unit" style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px"><span><span class="s">この依頼は授業で習える</span><br><b>トーンで色をそろえる</b></span><span>→</span></div><div class="a-row">${btn('もう一度','g-garland')}${btn('次の依頼へ','g-odd',1)}</div><div class="a-row">${btn('配色ノートに保存','palette')}${btn('見え方を確かめる','cvd')}</div>`,
+ role:'依頼の終わり。星と依頼主のひとこと、覚えた用語を出す。',
+ feat:['正解数（看板は点数）と星','依頼主のひとこと（星で変わる）','用語ノートに書き込んだ用語','＋「次の依頼へ」で単元に戻らず続けられる','＋看板のような作品は配色ノートに保存','＋「この依頼は授業で習える」で、関係するパートへ（実践から来た人を授業へつなぐ）','＋作った配色を「見え方を確かめる」（色の見え方シミュレーション）'],
+ how:['星は最高記録だけを保存（recordStars）。下がることはない','用語は addNotes で書き込み、新しいものだけ緑の札'],
+ qs:[]},
+{id:'g-accent',g:'game',st:'p',nm:'差し色を選ぶ',dc:'1か所',
+ mock:()=>`${top('依頼 ポスターの差し色','unit')}<p class="s">1 / 5</p>${talk('school','落ち着いた青でまとめたポスター。でも何か足りなくて……1か所だけ目を引く色にしたいんです。')}<svg viewBox="0 0 300 200" style="width:100%;display:block;border-radius:12px;margin:6px 0"><rect width="300" height="200" fill="${c(18,'ltg')}"/><rect x="20" y="20" width="160" height="160" fill="${c(18,'dk')}"/><rect x="196" y="20" width="84" height="74" fill="${c(16,'g')}"/><circle cx="238" cy="140" r="30" fill="none" stroke="#666" stroke-width="2" stroke-dasharray="6 5"/><text x="34" y="60" font-size="20" font-weight="900" fill="${c(18,'p')}" font-family="Zen Maru Gothic">SUMMER</text><text x="34" y="84" font-size="20" font-weight="900" fill="${c(18,'p')}" font-family="Zen Maru Gothic">LIVE</text></svg><p><b>点線の丸に入れる差し色は？</b></p><div class="opts"><i class="opt ok" style="background:${c(8,'v')}"></i><i class="opt" style="background:${c(17,'b')}"></i><i class="opt" style="background:${c(18,'sf')}"></i><i class="opt" style="background:${c(20,'d')}"></i></div>${btn('（5問目のあと）結果へ','g-result',1)}`,
+ role:'まとまった配色に1色だけ足す。アクセントカラー（差し色）と、補色・対照色相の考え方を覚える。',
+ feat:['ほかの部分は決まっている。点線の1か所だけ色を選ぶ','正解は「色相が反対側（補色・対照色相）で、鮮やかなトーン」','外れには理由（同じ色相で目立たない、くすんでいて弱い、など）','本人発案の「1か所だけ選ぶ」型。ここから「全部決める」へ進む'],
+ how:['問題の作り方: 全体の色相を1つ決め、正解はその色相から10〜12離れた v・b トーン、外れは近い色相やくすんだトーン','判定は色相差（hueDistance）とトーンで行う。仕組みは依頼①〜③と同じ関数の形にする','どの単元に入れるか: P05「配色テクニック」の単元'],
+ qs:['正解を1つにするか、条件を満たせば何でも正解にするか','面積（差し色は小さく）も問題にするか']},
+{id:'g-illusion',g:'game',st:'p',nm:'錯視・対比クイズ',dc:'1か所',
+ mock:()=>`${top('対比クイズ','unit')}<p class="s">1 / 5</p>${talk('towa','真ん中の四角、どっちが明るく見える？')}<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0"><div style="background:${GY.Bk};height:130px;border-radius:12px;display:grid;place-items:center"><i style="width:52px;height:52px;border-radius:6px;background:${GY.m}"></i></div><div style="background:${GY.W};height:130px;border-radius:12px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px #0002"><i style="width:52px;height:52px;border-radius:6px;background:${GY.m}"></i></div></div><div class="chs"><div class="ch">左が明るい</div><div class="ch">右が明るい</div><div class="ch ok">同じ明るさ</div></div>${talk('towa','実は同じ灰色。暗い背景の上では明るく見える。これが明度対比。')}${btn('背景を消して確かめる','g-illusion')}<div class="a-row">${btn('（5問目のあと）結果へ','g-result',1)}</div>`,
+ role:'対比・同化・錯視を、目で見て体験する。3級で必ず出る所。',
+ feat:['「どっちが明るい・鮮やか・大きく見える？」を選ぶ','答えたあと「背景を消す」で、同じ色だったことを自分の目で確かめられる（試作でやったもの）','明度対比・彩度対比・色相対比・補色対比・同化・縁辺対比などを順に'],
+ how:['対比の種類ごとに問題の型（背景色・中の色・答え）を持つ','背景を消すのはアニメーションで、背景をそろえるだけ','単元: P02「対比と同化」「見え方の性質」'],
+ qs:['画面の明るさや端末で見え方が変わる。注意書きをどう出すか','2級の錯視（ムンカー、ホワイト効果など）もここに入れるか']},
+{id:'g-mix',g:'lab',st:'p',nm:'混色ラボ',dc:'道具',
+ mock:()=>`${top('混色ラボ','lab-list','')}<div class="a-row" style="margin-top:0"><span class="a-btn m">光（加法）</span><span class="a-btn">絵の具（減法）</span></div><svg viewBox="0 0 300 200" style="width:100%;display:block;background:#111;border-radius:12px;margin:8px 0"><g style="isolation:isolate"><circle cx="120" cy="80" r="56" fill="#ff0000" style="mix-blend-mode:screen"/><circle cx="180" cy="80" r="56" fill="#00ff00" style="mix-blend-mode:screen"/><circle cx="150" cy="130" r="56" fill="#0000ff" style="mix-blend-mode:screen"/></g></svg><div class="crd"><p class="s" style="margin:0">赤 R</p><div class="bar"><i style="width:100%;background:#e33"></i></div><p class="s" style="margin:0">緑 G</p><div class="bar"><i style="width:100%;background:#3b3"></i></div><p class="s" style="margin:0">青 B</p><div class="bar"><i style="width:100%;background:#36e"></i></div></div>${talk('towa','赤と緑の光を重ねると何色になる？ 重なった所を見てごらん。')}${btn('クイズにする','g-result',1)}`,
+ role:'加法混色と減法混色を、つまみを動かして確かめる。中間混色（並置・継時）も。',
+ feat:['光（RGB）と絵の具（CMY）を切りかえ','つまみで量を変えると、重なった所の色が変わる','クイズ: 「RとGを重ねると？」などを4択で'],
+ how:['光は画面の色をそのまま足す（mix-blend-mode: screen）、絵の具は掛け合わせ（multiply）で見せる','実際の絵の具の混色とは違うので「考え方の図」と明記','単元: P03「混色」'],
+ qs:['中間混色（回転混色・並置混色）までやるか']},
+{id:'lab-list',g:'lab',st:'p',nm:'ラボの一覧',
+ mock:()=>`${top('ラボ','practice','')}<p class="s">問題ではなく、さわって確かめる場所。</p>${stg('','色相環ラボ','PCCSの24色相と、補色・類似・対照','lab-hue','<span class="bdg">3級</span>')}${stg('','トーン図ラボ','12トーンの位置とイメージ','lab-tone','<span class="bdg">3級</span>')}${stg('','混色ラボ','光（加法）と絵の具（減法）','g-mix','<span class="bdg">3級</span>')}${stg('','照明ラボ','光の色で見え方が変わる','lab-light','<span class="bdg">3級</span>')}${stg('','マンセルラボ','10色相と断面','lab-munsell','<span class="bdg">2級</span>')}${stg('','色の見え方','色覚のタイプでどう見えるか','cvd','<span class="bdg">2級</span>')}`,
+ role:'ラボ（見て触って確かめる画面）の一覧。実践の「ラボ」を押すとここに来る。',
+ feat:['ラボを5つ並べ、それぞれ何が分かるかと、どの級の範囲かを出す','星や点数はつけない（遊びではなく確かめる場所）'],
+ how:['ラボごとに1画面。授業の解説からも、関係するラボへ直接飛べるようにする'],
+ qs:[]},
+{id:'cvd',g:'lab',st:'p',nm:'色の見え方シミュレーション',dc:'2級',
+ mock:()=>{const pal=['#d9453b','#3d9a4f','#f0c419','#2f6fb5','#f2efe8'];const row=(k,t,n)=>`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12.5px"><b>${t}</b><span class="s">${n}</span></div><div style="display:grid;grid-template-columns:1.4fr repeat(5,1fr);gap:4px;margin-top:4px"><div style="background:${sim(pal[1],k)};border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12px;color:${sim(pal[0],k)}">OPEN</div>${pal.map(x=>`<i style="height:30px;border-radius:6px;background:${sim(x,k)};box-shadow:inset 0 0 0 1px #0001"></i>`).join('')}</div></div>`;return `${top('色の見え方','lab-list','')}<p class="s">同じ配色が、色覚のタイプによってどう見えるか（近似）</p>${row('','一般的な見え方','C型')}${row('p','P型（1型）','赤を感じる細胞が働きにくい')}${row('d','D型（2型）','緑を感じる細胞が働きにくい')}${row('t','T型（3型）','青を感じる細胞が働きにくい')}<div class="crd" style="font-size:12.5px">赤い文字と緑の背景は、P型・D型では見分けにくい。<b>明るさの差</b>をつけると読みやすくなる。</div>${btn('自分の配色で試す','palette',1)}`},
+ role:'作った配色が、色覚のタイプがちがう人にはどう見えるかを並べて見せる。2級のユニバーサルデザインにそのまま使える。',
+ feat:['一般的な見え方（C型）と、P型・D型・T型の見え方を並べる','配色ノートの作品や、看板の依頼で作った配色をそのまま試せる','見分けにくい組み合わせに印をつけ、「明るさの差をつける」などの直し方を出す','UDの授業パートからも開ける'],
+ how:['色覚の研究で使われる変換の式（Machado らの2009年の方法）で色を変換する。この画面の色も、この式で計算している','あくまで近似で、診断ではないとはっきり書く。言葉は「異常」ではなく「タイプ」を使う','見分けにくさは、変換後の色どうしの差（ΔE）が小さいかどうかで判定'],
+ qs:['言葉づかい（P型・D型などの呼び方、説明の書き方）をたくとさんが参考書と合わせて確認','強さ（弱いタイプ）も切りかえられるようにするか']},
+{id:'lab-hue',g:'lab',st:'p',nm:'色相環ラボ',dc:'3級',
+ mock:()=>`${top('色相環ラボ','lab-list','')}<div class="a-row" style="margin-top:0"><span class="a-btn m">補色</span><span class="a-btn">類似</span><span class="a-btn">対照</span></div><svg viewBox="0 0 300 260" style="width:100%;display:block;margin:6px 0">${[...Array(24)].map((_,i)=>{const a0=(i/24)*Math.PI*2-Math.PI/2,a1=((i+1)/24)*Math.PI*2-Math.PI/2,R=118,r=70,cx=150,cy=130,p=(a,rr)=>`${(cx+Math.cos(a)*rr).toFixed(1)} ${(cy+Math.sin(a)*rr).toFixed(1)}`;const on=i===1||i===13;return `<path d="M${p(a0,r)} L${p(a0,R)} A${R} ${R} 0 0 1 ${p(a1,R)} L${p(a1,r)} A${r} ${r} 0 0 0 ${p(a0,r)}Z" fill="${c(i+1,'v')}" stroke="${on?'#1b1b1d':'#fff'}" stroke-width="${on?3:1.5}"/>`}).join('')}<line x1="${150+Math.cos(1.5/24*Math.PI*2-Math.PI/2)*66}" y1="${130+Math.sin(1.5/24*Math.PI*2-Math.PI/2)*66}" x2="${150+Math.cos(13.5/24*Math.PI*2-Math.PI/2)*66}" y2="${130+Math.sin(13.5/24*Math.PI*2-Math.PI/2)*66}" stroke="#1b1b1d" stroke-width="2"/><text x="150" y="126" text-anchor="middle" font-size="13" font-weight="700" fill="#1b1b1d">2 R</text><text x="150" y="144" text-anchor="middle" font-size="11" fill="#7a7a80">補色は 14 BG</text></svg><div class="crd" style="font-size:12.5px">色相をタップすると、補色（向かい側）・類似（となり）・対照（離れた所）が光る。<br><span class="s">心理四原色・色光の三原色・色料の三原色の位置も表示できる</span></div>`,
+ role:'PCCSの24色相環をさわって、色相の番号・記号と、補色・類似・対照などの関係を覚える。',
+ feat:['24色相の環。タップで色相の番号・記号・名前','補色 / 類似 / 対照 を切りかえると、関係する色相が光る','心理四原色、色光の三原色、色料の三原色の位置を重ねて表示','配色の依頼で選んだ色を、ここに印として出す（なぜ合うのかが見える）'],
+ how:['色はアプリの PCCS 近似表から描く（新しいデータは不要）','色相差は hueDistance（もうある関数）。補色は12離れ、類似は1〜3離れ、など授業と同じ決まりで判定'],
+ qs:['類似・対照の範囲（色相差いくつまでか）は、たくとさんが参考書で確認']},
+{id:'lab-tone',g:'lab',st:'p',nm:'トーン図ラボ',dc:'3級',
+ mock:()=>`${top('トーン図ラボ','lab-list','')}<div class="sws">${[2,6,10,12,14,18,22].map((h,i)=>`<i style="height:26px;background:${c(h,'v')};${i===4?'outline:3px solid #1b1b1d;outline-offset:1px':''}"></i>`).join('')}</div><div class="crd">${bigTone(14)}</div><div class="crd" style="display:flex;gap:12px;align-items:center"><i style="width:52px;height:52px;border-radius:12px;background:${c(14,'sf')};flex:none"></i><div style="font-size:12.5px;line-height:1.6"><b>14 BG ・ sf（ソフト）</b><br>中間色 ・ やわらかい、おだやか<br><span class="s">明度 中くらい ・ 彩度 低め</span></div></div>`,
+ role:'色相を選ぶと、その色相の12トーンがトーン図の形で並ぶ。押したトーンの名前・グループ・イメージが出る。',
+ feat:['上で色相を選ぶ。トーン図がその色相に切りかわる','各トーンの位置に記号（p・lt・b・v・s など）を表示','トーンを押すと、名前・グループ（純色・明清色・暗清色・中間色）・イメージ語','無彩色（白〜黒）の段階も横に表示'],
+ how:['授業の解説ページの「トーン図」と同じ部品を、単独の画面にしただけ。作る量は少ない'],
+ qs:[]},
+{id:'lab-munsell',g:'lab',st:'p',nm:'マンセルラボ',dc:'2級',
+ mock:()=>`${top('マンセルラボ','lab-list','')}<svg viewBox="0 0 300 210" style="width:100%;display:block"><g data-mh="R"><circle cx="${(150+Math.sin(0/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(0/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(0 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(0/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(0/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">R</text></g><g data-mh="YR"><circle cx="${(150+Math.sin(1/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(1/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(36 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(1/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(1/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">YR</text></g><g data-mh="Y"><circle cx="${(150+Math.sin(2/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(2/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(62 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(2/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(2/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">Y</text></g><g data-mh="GY"><circle cx="${(150+Math.sin(3/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(3/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(88 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(3/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(3/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GY</text></g><g data-mh="G"><circle cx="${(150+Math.sin(4/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(4/10*Math.PI*2)*82).toFixed(1)}" r="23" fill="hsl(150 62% 48%)" stroke="#1b1b1d" stroke-width="3"/><text x="${(150+Math.sin(4/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(4/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">G</text></g><g data-mh="BG"><circle cx="${(150+Math.sin(5/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(5/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(180 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(5/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(5/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">BG</text></g><g data-mh="B"><circle cx="${(150+Math.sin(6/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(6/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(205 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(6/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(6/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">B</text></g><g data-mh="PB"><circle cx="${(150+Math.sin(7/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(7/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(235 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(7/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(7/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">PB</text></g><g data-mh="P"><circle cx="${(150+Math.sin(8/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(8/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(280 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(8/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(8/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">P</text></g><g data-mh="RP"><circle cx="${(150+Math.sin(9/10*Math.PI*2)*82).toFixed(1)}" cy="${(105-Math.cos(9/10*Math.PI*2)*82).toFixed(1)}" r="19" fill="hsl(330 62% 48%)" stroke="#fff" stroke-width="2"/><text x="${(150+Math.sin(9/10*Math.PI*2)*82).toFixed(1)}" y="${(109-Math.cos(9/10*Math.PI*2)*82).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">RP</text></g><text x="150" y="101" text-anchor="middle" font-size="12" fill="#7a7a80">10色相</text><text x="150" y="118" text-anchor="middle" font-size="12" fill="#7a7a80">（各 5 が代表）</text></svg><p class="s" style="margin:4px 0">5G の断面（縦: 明度 V ・ 横: 彩度 C）</p><div style="display:grid;grid-template-columns:18px repeat(6,1fr);gap:3px;font-size:10px;color:#7a7a80">${[8,6,5,4,3].map(v=>`<span style="align-self:center">${v}</span>`+[2,4,6,8,10,12].map(cc=>{const ok=cc<=(v>=4&&v<=6?12:v===3?8:4);return `<i style="height:20px;border-radius:4px;${ok?`background:hsl(150 ${cc*6}% ${v*11}%)`:'background:none'}"></i>`}).join('')).join('')}</div><div class="crd" style="margin-top:10px;font-size:12.5px"><b>5G 5/8</b> ＝ 色相 5G ・ 明度 5 ・ 彩度 8</div>`,
+ role:'マンセル表色系（2級）を、色相環と、色相ごとの断面図で見る。明度と彩度で色が並び、記号の読み方を覚える。',
+ feat:['上はマンセルの色相環（基本の10色相 R・YR・Y・GY・G・BG・B・PB・P・RP）。押すとその色相を選ぶ','下にその色相の断面（等色相面）が出る','マスを押すと「5G 5/8」のような記号と読み方','色相によって彩度の出せる範囲がちがう＝色立体がでこぼこの形になる、が見える','PCCS の記号と並べて比べる'],
+ how:['マンセルの色の値は、公開されている測色データ（Munsell Renotation Data）から sRGB に変換して表を作る。画面で出せない鮮やかな色はマスを出さない','表は1回だけ作ってアプリに入れる。計算はしない'],
+ qs:['3D の色立体（回して見る）まで作るか。作れるが重く、まずは断面図で十分と考える']},
+{id:'lab-light',g:'lab',st:'p',nm:'照明ラボ',dc:'3級',
+ mock:()=>`${top('照明ラボ','lab-list','')}<svg viewBox="0 0 300 170" style="width:100%;display:block;border-radius:14px"><rect width="300" height="170" fill="#e9d9bd"/><ellipse cx="150" cy="140" rx="110" ry="18" fill="#c9b48f"/><circle cx="95" cy="105" r="30" fill="#d4573d"/><rect x="140" y="80" width="46" height="56" rx="6" fill="#5f8a5a"/><circle cx="222" cy="108" r="26" fill="#e8c23a"/></svg><p class="s" style="margin:8px 0 2px">光の色: 電球色（あたたかい）</p><div class="bar" style="height:10px;background:linear-gradient(90deg,#ffb36b,#fff4e6,#cfe3ff)"><i style="width:18%;background:none;border-right:4px solid #1b1b1d"></i></div><div class="a-row"><span class="a-btn m">電球色</span><span class="a-btn">昼白色</span><span class="a-btn">昼光色</span></div><div class="crd" style="margin-top:10px;font-size:12.5px">同じリンゴでも、照明で見え方が変わる。<br><span class="s">演色性・色温度・条件等色（メタメリズム）につなげる</span></div>`,
+ role:'照明の色を変えて、同じ物の見え方が変わるのを確かめる。3級でよく出る「照明と見え方」の体験用。',
+ feat:['照明（電球色・昼白色・昼光色、ろうそく、など）を切りかえ','つまみで色温度を動かすと、果物や布の見え方が変わる','演色性、色温度、条件等色（メタメリズム）の説明へつなぐ'],
+ how:['物の色に、照明の色を掛け合わせて表示する簡単なしくみ（本物の分光計算ではない、と一言出す）'],
+ qs:['条件等色（2つの色が、ある照明では同じに見え、別の照明では違って見える）まで再現するか']},
+{id:'notes',g:'main',st:'c',nm:'ノート（用語）',route:'#/notes',file:'src/screens/Notes.tsx',
+ mock:()=>`${top('用語ノート','home','')}<p class="s">確認テストや依頼で出会った用語が書き込まれていく。</p><h3>トーンで色をそろえる</h3><div class="crd"><b>トーン</b><p class="s" style="margin:0">明度と彩度をまとめた「色の調子」。PCCSでは有彩色を12のトーンに分ける。</p></div><div class="crd"><b>同一トーン配色</b><p class="s" style="margin:0">同じトーンの色どうしの配色。色相が違っても調子がそろう。</p></div><div class="crd" style="border-style:dashed;color:#9a9aa0"><b>？？？</b><p style="margin:0;font-size:12px">依頼③で見つかる</p></div><div class="crd" style="border-style:dashed;color:#9a9aa0"><b>？？？</b><p style="margin:0;font-size:12px">依頼④で見つかる</p></div>`,
+ next:()=>`<div class="a-top"><h1>ノート</h1></div><div class="a-row" style="margin-top:0"><span class="a-btn m">用語</span><span class="a-btn" data-go="review">復習</span><span class="a-btn" data-go="palette">配色</span></div><div class="ipt">用語をさがす</div><p class="s">集めた用語 6 / 48</p><h3>トーンで色をそろえる</h3><div class="crd"><b>トーン</b><p class="s" style="margin:0 0 4px">明度と彩度をまとめた「色の調子」。PCCSでは有彩色を12のトーンに分ける。色相が違っても、同じトーンなら似たイメージになる。</p>${sws([c(2,'p'),c(8,'p'),c(14,'p'),c(20,'p')])}<span class="chip" data-go="lesson">解説で読む →</span></div><div class="crd"><b>同一トーン配色</b><p class="s" style="margin:0 0 4px">同じトーンの色どうしの配色。調子がそろうので、まとまって見える。</p><span class="chip" data-go="lesson">解説で読む →</span></div><div class="crd" style="border-style:dashed;color:#9a9aa0"><b>？？？</b><p style="margin:0;font-size:12px">依頼③で見つかる</p></div><h3>対比と同化</h3><p class="s">準備中</p>${tab('notes')}`,
+ role:'単元ごとに、出てきた用語とその解説を見返す。',
+ feat:['単元ごとに用語を並べ、それぞれに解説（と、あれば色見本）','まだ出会っていない用語は「？？？」とどこで見つかるかだけ出す','新しく書き込まれた用語はテストや依頼の結果で緑の札になる','＋「解説で読む」で、その用語が出てくる解説ページへ飛ぶ','＋検索と、集めた数','＋「用語」と「配色」のタブ（配色ノート）'],
+ how:['用語と解説は単元データの terms。書き込み済みは notes に "単元id:用語id" で保存','どの問題・依頼で書き込まれるかは、問題側の notes に書く','＋用語から解説ページへ飛ぶため、用語ごとに「何ページ目に出るか」を持たせる'],
+ qs:['まだの用語も最初から全部見せるか（勉強用には全部見えた方が便利）']},
+{id:'pick',g:'main',st:'p',nm:'写真から色を調べる',
+ mock:()=>`${top('写真から色を調べる','zukan','')}<svg viewBox="0 0 300 200" style="width:100%;display:block;border-radius:12px"><rect width="300" height="200" fill="${c(16,'lt')}"/><rect y="120" width="300" height="80" fill="${c(11,'d')}"/><circle cx="230" cy="60" r="26" fill="${c(7,'b')}"/><path d="M40 125 l40-60 l40 60z" fill="${c(12,'dk')}"/><circle cx="80" cy="100" r="13" fill="none" stroke="#fff" stroke-width="3"/><circle cx="80" cy="100" r="13" fill="none" stroke="#000" stroke-width="1"/></svg><p class="s" style="text-align:center">見たい所をタップ（指でずらして調整）</p><div class="crd" style="display:flex;gap:10px;align-items:center"><i style="width:56px;height:56px;border-radius:10px;background:${c(12,'dk')};flex:none"></i><div style="font-size:12.5px;line-height:1.6"><b style="font-family:monospace;font-size:15px">#1F4A33</b><br>RGB 31・74・51<br>PCCSに近い記号: 12 G ・ dk<br>近い色名: 深緑（ふかみどり）</div></div><div class="a-row">${btn('配色ノートに保存','palette',1)}${btn('別の写真','pick')}</div>`,
+ role:'写真の中の1か所をタップして、その色のカラーコード・RGB・PCCSに近い記号・近い色名を出す。',
+ feat:['写真を選ぶか撮る','見たい所をタップ。拡大鏡で細かく合わせられる','カラーコード（#RRGGBB）、RGB、PCCSに近い記号、近い色名を表示','取った色を配色ノートに保存'],
+ how:['写真全体を分析するのではなく、タップした所のまわり数ピクセルの平均をとる（ノイズで色がぶれないように）。AIは使わない','画面の canvas で色を読むだけなので、写真は外に送らない','近い記号・色名は、手持ちの表の中で色差がいちばん小さいものを選ぶ','写真の色は照明やカメラで変わる、と一言出す（授業の「照明と見え方」の話にもつながる）'],
+ qs:['写真を撮る機能まで入れるか（選ぶだけなら作るのはかんたん）']},
+{id:'review',g:'main',st:'p',nm:'復習（間違えた問題）',
+ mock:()=>`<div class="a-top"><h1>ノート</h1></div><div class="a-row" style="margin-top:0"><span class="a-btn" data-go="notes">用語</span><span class="a-btn m">復習</span><span class="a-btn" data-go="palette">配色</span></div><div class="crd" data-go="quiz" style="background:#1b1b1d;color:#fff"><b style="font-size:16px">まとめて解き直す</b><br><span style="font-size:12.5px;opacity:.8">たまっている問題 7問 ・ 3回続けて正解で卒業</span></div><h3>単元ごと</h3>${stg('3','トーンで色をそろえる','確認テスト 2問 ・ 依頼 3問','quiz','<span class="bdg">5問</span>')}${stg('1','色相環とPCCSの記号','確認テスト 2問','quiz','<span class="bdg">2問</span>')}<h3>苦手な用語</h3><p><span class="chip" data-go="notes">ダル（d）</span><span class="chip" data-go="notes">トーナル配色</span><span class="chip" data-go="notes">類似色相</span></p><p class="s">間違えた問題に出てきた用語。押すと用語ノートへ</p>${tab('notes')}`,
+ role:'テストやゲームで間違えた問題をため、あとでまとめて解き直す。検定の勉強でいちばん効く所。',
+ feat:['確認テスト・模擬試験・依頼で間違えた問題が自動でたまる','「まとめて解き直す」で、たまった問題をシャッフルして出す','3回続けて正解したら卒業（リストから消える）','単元ごとの数と、苦手な用語も見られる','授業のトップにも「復習 7問」と出して、入口を増やす'],
+ how:['間違えた問題のIDと、続けて正解した回数を保存（進み具合と同じ場所。アカウントがあればバックアップもされる）','ランダムに作る問題（トーンを当てる問題や依頼）は、問題を作る「種」を保存して、同じ問題をもう一度作る','間をあけて出す（翌日、3日後…）と覚えやすいが、最初は「卒業まで」だけで十分'],
+ qs:['卒業の回数（3回でいいか）','模擬試験の間違いも同じ所にためるか']},
+{id:'palette',g:'tool',st:'p',nm:'配色ノート',
+ mock:()=>`${top('ノート','home','')}<div class="a-row" style="margin-top:0"><span class="a-btn" data-go="notes">用語</span><span class="a-btn" data-go="review">復習</span><span class="a-btn m">配色</span></div><p class="s">依頼で作った配色や、気に入った配色を残す。</p>${[['喫茶こもれびの看板','トーンオントーン',[c(12,'dk'),c(12,'ltg'),c(12,'p')],'★★★ 92点'],['商店街のガーランド','同一トーン',[3,8,13,18,23].map(h=>c(h,'lt')),'★★☆'],['自分で作った配色','トーナル',[c(4,'sf'),c(10,'ltg'),c(16,'g'),c(22,'d')],'メモ: 秋っぽい']].map(([n,t,cs,m])=>`<div class="crd"><b>${n}</b> <span class="chip">${t}</span>${sws(cs)}<span class="s">${m}</span></div>`).join('')}${btn('＋ 新しい配色を作る','g-sign',1)}${tab('notes')}`,
+ role:'依頼で作った作品や、自分で組んだ配色を保存して見返す。',
+ feat:['看板など「全部決める」依頼の作品を保存','＋保存した配色を「見え方を確かめる」で色覚シミュレーションへ','自由に色を並べて配色を作る（依頼の道具を流用）','配色技法の名前を自動でつける（トーンオントーン、トーナル、など）','色の記号（例: 12 G・dk）を見られる。メモを書ける'],
+ how:['保存は localStorage。色は PCCS記号（色相番号とトーン）で持つので、色の近似を直しても作品が崩れない','技法の判定は看板の採点と同じ関数を使い回す'],
+ qs:['画像として書き出す機能はいるか（SNSで見せる）','自由に作る画面を別に作るか、看板の画面を流用するか']},
+{id:'zukan',g:'main',st:'p',nm:'色図鑑',
+ mock:()=>`<div class="a-top"><h1>色図鑑</h1></div><div class="grid3" style="grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px"><div class="crd" data-go="pick" style="margin:0;text-align:center"><b>写真から調べる</b><br><span class="s">タップした所の色</span></div><div class="crd" data-go="code-look" style="margin:0;text-align:center"><b>コードを入れる</b><br><span class="s">#3A7FB8 → 色</span></div></div><h3>色名</h3><div class="a-row" style="margin-top:4px"><span class="a-btn m">3級の色名</span><span class="a-btn">2級の色名</span></div><div class="ipt">色の名前をさがす</div><div class="crd" data-go="zukan-quiz" style="display:flex;align-items:center;gap:10px"><span style="flex:1"><b>ランダムで出題</b><br><span class="s">3級の色名から10問</span></span><span class="a-btn m">はじめる</span></div><p class="s">覚えた色 9 / 3級の色名すべて</p><div class="grid3">${[['桜色','さくらいろ',c(1,'p')],['山吹色','やまぶきいろ',c(7,'v')],['萌黄','もえぎ',c(11,'s')],['浅葱色','あさぎいろ',c(16,'s')],['藍色','あいいろ',c(18,'dk')],['えんじ','えんじ',c(1,'dp')],['ラベンダー','',c(21,'ltg')],['オリーブ','',c(8,'dk')],['ベージュ','',c(5,'ltg')]].map(([n,r,k],i)=>`<div class="cn"><i style="background:${k}"></i>${n}${i<3?' <span style="color:#2e9d57">✓</span>':''}<br><span class="s" style="font-size:10px">${r}</span></div>`).join('')}</div>${tab('zukan')}`,
+ role:'色を調べる場所。いちばん上に「写真から調べる」「コードを入れる」を置いて、すぐ使えるようにする。その下が慣用色名の図鑑（級ごとの一覧とランダム出題）。',
+ feat:['＋いちばん上に「写真から調べる」「コードを入れる」。色を調べたいだけの人が、タブを押して1回で使える','「3級の色名」「2級の色名」を切りかえ（1級はあとで足す）','色見本・名前・読み方。押すと由来やPCCSに近い記号の説明','ランダム出題: 選んだ級の色名から10問（その級の分だけで出題）','クイズで正解した色に「覚えた」の印'],
+ how:['色名の表を自分で作る（名前・読み・近い色の値・由来・どの級か）。公式テキストの表は写さない','どの色名がどの級の範囲かは、たくとさんが参考書を見て決める（内容チェックの担当）','色の値は一般に知られた近似。画面の色は端末で変わると注記','覚えた印はクイズの結果から保存'],
+ qs:['各級で何色入れるか（範囲の確認が必要）','2級の一覧に3級の色名も含めるか（2級は3級の範囲も出るため）','色図鑑は無料か、級パックに入れるか']},
+{id:'code-look',g:'main',st:'p',nm:'コードから色を見る',
+ mock:()=>`${top('コードから色を見る','zukan','')}<div class="ipt" style="color:#1b1b1d;font-weight:700;font-size:18px;letter-spacing:.06em">#3A7FB8</div><p class="s" style="margin:0 0 8px">RGB や CMYK の数字でも入れられる</p><div style="height:150px;border-radius:18px;background:#3a7fb8;margin-bottom:12px"></div><div class="lst"><div><span>カラーコード</span><b>#3A7FB8</b></div><div><span>RGB</span><b>58 ・ 127 ・ 184</b></div><div><span>CMYK（画面上の換算）</span><b>68 ・ 31 ・ 0 ・ 28</b></div><div><span>PCCSに近い記号</span><b>18 B ・ s</b></div><div><span>近い色名</span><b>露草色</b></div></div><div class="a-row">${btn('コードをコピー','code-look')}${btn('配色ノートに保存','palette',1)}</div>`,
+ role:'カラーコード（またはRGB・CMYK）を入れると、その色を大きく表示し、ほかの表し方や近い色名を出す。',
+ feat:['#RRGGBB を打つと色が出る。RGB・CMYK の数字からも入れられる','カラーコード・RGB・CMYK・PCCSに近い記号・近い色名を一度に表示','コピー、配色ノートに保存'],
+ how:['変換は計算だけ（RGB ⇄ HEX ⇄ CMYK、Lab で近い色を探す）。通信しない','CMYK は画面上の簡易換算で、印刷の色とはずれると一言出す'],
+ qs:[]},
+{id:'zukan-quiz',g:'main',st:'p',nm:'色図鑑の出題',
+ mock:()=>`${top('色名クイズ 3級','zukan','')}<p class="s">4 / 10</p><div class="a-row" style="margin-top:0"><span class="a-btn m">色 → 名前</span><span class="a-btn">名前 → 色</span></div><div style="height:130px;border-radius:14px;margin:10px 0;background:${c(16,'s')};box-shadow:inset 0 0 0 1px #0002"></div><p><b>この色の名前は？</b></p><div class="chs"><div class="ch">新橋色</div><div class="ch ok">浅葱色</div><div class="ch">水色</div><div class="ch">群青色</div></div>${talk('towa','正解。浅葱色は、ネギの若葉のような緑みの青、と言われる色だよ。')}${btn('次の問題','zukan-quiz',1)}<div class="a-row">${btn('（10問目のあと）図鑑へ','zukan')}</div>`,
+ role:'選んだ級の色名から、ランダムで10問出す。',
+ feat:['「色を見て名前」と「名前を見て色」の2種類','3級・2級は別々に出題（図鑑で選んでいる級の範囲だけ）','答えるとすぐ正誤と、色名のひとこと解説','まちがえた色は次の出題で出やすくする'],
+ how:['まちがいの選択肢は、色の近い色名から選ぶ（見分ける力がつく）','正解した色は図鑑で「覚えた」になる','出題の偏りを避けるため、覚えていない色を多めに混ぜる'],
+ qs:['問題数（10問で足りるか）','時間制限をつけて、ゲーム寄りにするか']},
+{id:'exam-top',g:'exam',st:'p',nm:'模擬試験トップ',
+ mock:()=>`${top('模擬試験','home','')}<div class="crd"><b>3級パック</b> <span class="chip">購入済み</span><p class="s" style="margin:0">本番に近い問題数と時間で解く</p></div>${stg('1','模擬試験 第1回','前回 68%','exam','<span>→</span>')}${stg('2','模擬試験 第2回','まだ','exam','<span>→</span>')}${stg('3','模擬試験 第3回','まだ','exam','<span>→</span>')}<h3>分野別に練習</h3>${stg('1','色の表示と表色系','20問','exam','')}${stg('2','色の効果と色彩心理','20問','exam','')}<div class="crd" data-go="shop" style="border-style:dashed"><b>2級パック</b><p class="s" style="margin:0">まだ持っていない ― くわしく見る</p></div>`,
+ role:'有料パックの中心。模擬試験と分野別の練習を選ぶ。',
+ feat:['級ごとの模擬試験（数回分）と前回の点','分野（P01〜P10）を選んで練習','買っていない級は購入画面への入口だけ見せる'],
+ how:['問題は単元の確認テストとは別のデータ（オリジナル問題。過去問は使わない）','どの級を買ったかは購入情報で判定'],
+ qs:['模擬試験を何回分つくるか（問題を書く量に直結）','本番の問題数・時間に合わせるか（数値は要確認）']},
+{id:'exam',g:'exam',st:'p',nm:'模擬試験（解答中）',
+ mock:()=>`<div class="a-top"><span class="a-btn" data-go="exam-top">やめる</span><h1 style="text-align:center">12 / 60</h1><span class="a-btn">42:10</span></div><div class="bar"><i style="width:20%"></i></div><div class="crd"><p class="s" style="margin:0">P02 色の効果</p><p><b>次の配色のうち、明度対比がもっとも強く起こるものはどれか。</b></p></div><div class="chs">${[[GY.m,GY.lt],[GY.m,GY.Bk],[GY.m,GY.dk],[GY.m,'#9a9a98']].map(([a,b],i)=>`<div class="ch" style="display:flex;gap:8px;align-items:center${i==1?';border:2px solid #1b1b1d':''}">${['ア','イ','ウ','エ'][i]}<span style="flex:1;height:34px;border-radius:6px;background:${b};display:grid;place-items:center"><i style="width:18px;height:18px;background:${a}"></i></span></div>`).join('')}</div><div class="a-row">${btn('見直しに印','exam')}${btn('次へ','exam',1)}</div><div class="a-row">${btn('問題一覧','exam')}${btn('提出する','exam-result',1)}</div>`,
+ role:'本番に近い形で解く。答えはすぐ出さず、最後にまとめて採点。',
+ feat:['残り時間、何問目か','見直しの印と、問題一覧から飛ぶ','途中でやめても続きから再開できる','提出で採点'],
+ how:['解答の途中状態（答え・印・残り時間）を保存して、アプリを閉じても戻れるようにする','問題ごとに分野（P01〜P10）と単元をひもづけておき、結果で弱い所を出す'],
+ qs:['マークシート風の見た目にするか','時間切れで自動提出にするか']},
+{id:'exam-result',g:'exam',st:'p',nm:'模擬試験の結果',
+ mock:()=>`${top('模擬試験 第1回','exam-top','')}<div class="crd" style="text-align:center"><div class="score">72%</div><p class="s" style="margin:0">43 / 60 ・ 合格の目安 70%（要確認）</p></div><h3>分野別</h3><div class="crd">${[['P01 表色系',82],['P02 色彩心理',55],['P03 光と色',70],['P04 眼のしくみ',60],['P05 配色',85],['P06 慣用色名',66]].map(([n,v])=>`<div style="display:flex;justify-content:space-between;font-size:12px"><span>${n}</span><b>${v}%</b></div><div class="bar" style="margin-top:2px"><i style="width:${v}%;${v<65?'background:#c9473b':''}"></i></div>`).join('')}</div>${talk('towa','色彩心理が弱いね。対比のクイズからやり直してみよう。')}<div class="a-row">${btn('対比クイズへ','g-illusion',1)}</div><div class="a-row">${btn('間違えた問題を見る','exam')}${btn('トップへ','exam-top')}</div>`,
+ role:'点数と分野別の出来を見せ、弱い所の単元やゲームへ案内する。',
+ feat:['合計点と合格の目安','分野ごとの正答率（弱い所を赤）','弱い分野の単元・ゲームへのボタン','間違えた問題の解説'],
+ how:['分野別の率は、問題に付けた分野で集計','結果は回ごとに保存して、前回との比較ができるようにする'],
+ qs:['合格の目安を何%で出すか（公式の合格基準は公表されている範囲で確認する）']},
+{id:'shop',g:'exam',st:'p',nm:'購入',
+ mock:()=>`${top('検定パック','home','')}<p class="s">ゲームと基本の解説は無料。検定対策だけ、級ごとに買い切り。月額はかかりません。</p><div class="crd"><b>3級パック</b> <span class="chip">購入済み</span><ul style="margin:6px 0 0;padding-left:1.2em;font-size:12.5px"><li>詳しい解説（全単元）</li><li>追加の確認テスト</li><li>模擬試験 3回分</li></ul></div><div class="crd" style="border:2px solid #1b1b1d"><b>2級パック</b><ul style="margin:6px 0 8px;padding-left:1.2em;font-size:12.5px"><li>2級の単元の詳しい解説</li><li>追加の確認テスト</li><li>模擬試験 3回分</li></ul><div style="display:flex;justify-content:space-between;align-items:center"><span class="s">価格は未定</span>${btn('購入する','exam-top',1)}</div></div>${btn('購入を復元','settings')}<p class="s" style="font-size:10.5px;margin-top:8px">このアプリは色彩検定の公式教材ではありません。</p>`,
+ role:'級ごとの検定パックを買う。何が無料で何が有料かを、ここではっきり見せる。',
+ feat:['パックごとの中身と価格','買い切り、月額なしと明記','購入済みの表示と「購入を復元」（機種変更したとき）'],
+ how:['アプリ版はストアの課金（App Store / Google Play）を Capacitor のプラグインでつなぐ。RevenueCat などの仲介サービスを使うと楽','どの級を持っているかはストアの購入記録が正。端末には控えだけ置く','Web版は今の段階では「アプリで購入」の案内だけ、が一番かんたん'],
+ qs:['価格','Web版でも売るか（売るなら Stripe などの決済とログインが必要になる）','3級と2級のセット割引をするか']},
+{id:'settings',g:'main',st:'p',nm:'設定',
+ mock:()=>`${top('設定','home','')}<div class="lst"><div data-go="account"><span>アカウント</span><span class="s">未登録 →</span></div></div><div class="lst"><div data-go="shop"><span>購入を復元</span><span>→</span></div><div><span style="color:#c9473b">進み具合をリセット</span><span></span></div></div><div class="lst"><div><span>効果音</span><span class="tg on" onclick="event.stopPropagation();this.classList.toggle('on')"><i></i></span></div></div><div class="lst"><div><span>色の表示について</span><span>→</span></div><div data-go="terms"><span>利用規約</span><span>→</span></div><div data-go="terms"><span>プライバシーポリシー</span><span>→</span></div><div><span>お問い合わせ</span><span>→</span></div></div><p class="s">色は画面表示用の近似です。端末や画面の明るさで見え方が変わります。</p><p class="s" style="text-align:center;font-size:10.5px">コロル ver 1.0.0</p>${tab('settings')}`,
+ role:'表示の好み・データ・購入・注意書きをまとめる場所。',
+ feat:['＋アカウント（登録・ログイン・削除）への入口','＋下のタブのいちばん右','購入の復元','進み具合のリセット（押すと確認を1回出す）','＋効果音のオン・オフ（タップで切り替わるスイッチ）','＋利用規約・プライバシーポリシー・お問い合わせ（ストア申請で連絡先が要る）','＋いちばん下にバージョン表示','色の近似についての説明、公式教材ではないこと'],
+ how:['設定も localStorage。進み具合とは別のキーにする','リセットは progress.reset（もうある関数）を呼ぶ','書き出しはなし。機種変更の引き継ぎはアカウントで行う','購入を復元はストアの必須項目（買い切り課金があるアプリ）'],
+ qs:['要確認の印を出す「開発者モード」をここに置くか','ダークモードを選べるようにするか（今は端末に合わせる）']}
+,{id:'terms',g:'acct',st:'p',nm:'規約・プライバシー',
+ mock:()=>`${top('利用規約・プライバシー','first','')}<div class="a-row" style="margin-top:0"><span class="a-btn m">利用規約</span><span class="a-btn">プライバシー</span></div><div class="crd" style="font-size:12px;line-height:1.7"><b>集める情報</b><br>アカウントを作った人だけ: メールアドレス、表示名、進み具合。<br>作らない人: 何も送りません（端末の中だけ）。<br><br><b>使い道</b><br>ログインと、進み具合のバックアップだけ。広告には使いません。<br><br><b>消したいとき</b><br>設定 → アカウント → アカウントを削除 で、サーバーのデータも消えます。</div>${btn('もどる','first',1)}`,
+ role:'利用規約とプライバシーポリシー。何を集めて何に使うかを、短く正直に書く。',
+ feat:['利用規約とプライバシーポリシーをタブで切りかえ','集める情報・使い道・消し方をはじめに3行で','初回の案内と設定から開ける'],
+ how:['本文はWebページとしても公開する（ストアの申請にプライバシーポリシーのURLが要る）','アカウントを作らない人の情報は送らない作りにして、それをそのまま書く'],
+ qs:['問い合わせ先（メールアドレス）をどうするか','未成年の利用（保護者の同意）をどう書くか']},
+{id:'signup',g:'acct',st:'p',nm:'アカウント登録',
+ mock:()=>`${top('アカウントを作る','account','')}<p class="s">作っておくと、機種変更しても進み具合が戻ります。</p><p class="s" style="margin:8px 0 2px">メールアドレス</p><div class="ipt" style="color:#1b1b1d">taku@example.com</div><p class="s" style="margin:8px 0 2px">パスワード（8文字以上）</p><div class="ipt" style="color:#1b1b1d">••••••••••</div><p class="s" style="margin:8px 0 2px">表示名（あとで変えられる）</p><div class="ipt" style="color:#1b1b1d">たくと</div><div class="crd" style="font-size:12px;margin-top:10px">今の進み具合（星 5・用語 6）をこのアカウントに引き継ぎます</div>${btn('確認の番号を送る','verify',1)}<div class="a-row">${btn('前のスマホで登録した: 引き継ぐ','login')}</div><p class="s" style="font-size:10.5px">例の入力です</p>`,
+ role:'メール・パスワード・表示名でアカウントを作る。端末の進み具合をそのまま引き継ぐ。',
+ feat:['メールアドレス、パスワード、表示名だけを入れる','今の進み具合をアカウントに引き継ぐ（消えない）','すでに持っている人はログインへ'],
+ how:['認証は Firebase Authentication か Supabase Auth に任せる。パスワードを自分たちのサーバーに保存しない','登録すると8文字のユーザーID（例: K7Q2M9XP）をランダムで振る','認証は Supabase Auth（メールの番号確認とパスワード再設定に番号が使える）','進み具合は「ユーザーIDの下に1つのデータ」としてクラウドのデータベースに保存。端末の localStorage はそのまま控えとして残す'],
+ qs:['「Appleでサインイン」「Googleでログイン」も付けるか。付けるならApple側も必須になる']},
+{id:'verify',g:'acct',st:'p',nm:'メールの確認（番号）',
+ mock:()=>`${top('確認の番号を入力','signup','')}<p>taku@example.com に6けたの番号を送りました。メールに書かれた番号を入れてください。</p><div style="display:flex;gap:6px;justify-content:center;margin:14px 0"><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">4</span><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">8</span><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">2</span><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">7</span><span style="width:38px;height:48px;border:2px solid #dadad6;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900"></span><span style="width:38px;height:48px;border:2px solid #dadad6;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900"></span></div><p class="s" style="text-align:center">番号の有効時間は10分</p>${btn('確認する','account',1)}<div class="a-row">${btn('番号をもう一度送る','verify')}${btn('メールを直す','signup')}</div><div class="crd s">届かないときは、迷惑メールのフォルダも見てください。</div>`,
+ role:'メールで届いた6けたの番号を入れてもらい、本人のメールアドレスか確かめる。合っていたら登録完了。',
+ feat:['6けたの番号を入れるマス。メールからコピーして貼り付けもできる','合っていれば登録完了。まちがいは「番号がちがいます」','番号をもう一度送る（連打できないよう60秒待つ）','アドレスを間違えたら直せる'],
+ how:['Supabase Auth の「メールで番号（OTP）を送る」機能を使う。メールの文面に番号を入れ、アプリで verifyOtp を呼んで照合する','番号は6けた（4けただと1万通りしかなく、当てずっぽうで当たりやすい）。数回まちがえたら待たせる','メールを本当に送るには送信サービス（Resendなど）をつなぐ。Supabase標準の送信は1時間に数通しか送れず、お試し用'],
+ qs:['送信元のメールアドレス（独自ドメインがあると届きやすい）']},
+{id:'login',g:'acct',st:'p',nm:'引き継ぎ（ログイン）',
+ mock:()=>`${top('別のスマホから引き継ぐ','account','')}<p class="s">機種変更やアプリを入れ直したときだけ使います。ふだんはログイン不要です。</p><p class="s" style="margin:8px 0 2px">メールアドレス</p><div class="ipt">メールアドレス</div><p class="s" style="margin:8px 0 2px">パスワード</p><div class="ipt">パスワード</div>${btn('引き継ぐ','account',1)}<div class="a-row">${btn('パスワードを忘れた','reset')}</div><div class="crd" style="font-size:12px;margin-top:12px">この端末にも進み具合があるときは、両方を合わせます（星や最高点は多い方を残す）</div>`,
+ role:'別のスマホや、アプリを入れ直したあとに進み具合を取り戻す。ふだん使いではログインしない。',
+ feat:['登録したあとはログインしたままになる。毎回のログインはない','この画面を使うのは機種変更・入れ直しのときだけ','パスワードを忘れたら番号で再設定','端末とアカウントの進み具合を合わせる'],
+ how:['ログインの状態は端末に保存され、自動で更新される（Supabaseの標準の動き）。ログアウトしない限り続く','合わせ方: 星・最高点は大きい方、読んだ印と用語は両方の合計を残す','何度も間違えたら少し待たせる'],
+ qs:[]},
+{id:'reset',g:'acct',st:'p',nm:'再設定① メールと番号',
+ mock:()=>`${top('パスワードの再設定','login','')}<p class="s">1. 登録したメールアドレスに、6けたの番号を送ります。</p><div class="ipt" style="color:#1b1b1d">taku@example.com</div>${btn('番号を送る','reset')}<p class="s" style="margin-top:14px">2. 届いた番号を入れてください（有効時間10分）</p><div style="display:flex;gap:6px;justify-content:center;margin:14px 0"><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">5</span><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">9</span><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">1</span><span style="width:38px;height:48px;border:2px solid #1b1b1d;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900">3</span><span style="width:38px;height:48px;border:2px solid #dadad6;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900"></span><span style="width:38px;height:48px;border:2px solid #dadad6;border-radius:10px;background:#fff;display:grid;place-items:center;font-size:22px;font-weight:900"></span></div>${btn('次へ','reset-new',1)}<div class="a-row">${btn('番号をもう一度送る','reset')}</div>`,
+ role:'パスワード再設定の前半。メールに番号を送り、その番号で本人か確かめる。',
+ feat:['メールアドレスを入れて番号を送る','届いた6けたの番号を入れる。合っていれば次の画面へ','登録されていないアドレスでも同じ表示にする（だれが登録しているか分からないように）'],
+ how:['Supabase の再設定用の番号（recovery の OTP）を送り、verifyOtp で照合する','照合できた時点で、一時的にログインした状態になる。その状態でしか次の画面に進めない','数回まちがえたら待たせる'],
+ qs:[]},
+{id:'reset-new',g:'acct',st:'p',nm:'再設定② 新しいパスワード',
+ mock:()=>`${top('新しいパスワード','reset','')}<div class="crd s">taku@example.com の確認ができました</div><p class="s" style="margin:8px 0 2px">新しいパスワード（8文字以上）</p><div class="ipt">新しいパスワード</div><p class="s" style="margin:8px 0 2px">もう一度</p><div class="ipt">新しいパスワード（確認）</div>${btn('パスワードを変える','account',1)}`,
+ role:'パスワード再設定の後半。本人確認が済んだ人だけが、新しいパスワードを決める。',
+ feat:['新しいパスワードを2回入れる（打ちまちがい防止）','変えたらアカウント画面へ。ログインした状態のまま続けられる'],
+ how:['前の画面の照合で一時的にログインした状態になっているので、updateUser でパスワードだけ変える','この画面を直接開いても、照合が済んでいなければ前の画面に戻す'],
+ qs:[]},
+{id:'account',g:'acct',st:'p',nm:'アカウント',
+ mock:()=>`${top('アカウント','settings','')}<div class="crd"><span class="s">状態</span><br><b>ゲスト（この端末だけに保存）</b><p class="s" style="margin:4px 0 0">登録すると、機種変更しても進み具合が戻ります。</p></div>${btn('アカウントを作る','signup',1)}<div class="a-row">${btn('別のスマホから引き継ぐ','login')}</div><h3>登録したあと</h3><div class="lst"><div><span>表示名</span><b>たくと</b></div><div><span>メールアドレス</span><span class="s">taku@example.com</span></div><div><span>ユーザーID</span><b>K7Q2M9XP</b></div><div><span>最後のバックアップ</span><span class="s">今日 15:20</span></div><div><span>ログアウト</span><span>→</span></div><div><span style="color:#c9473b">アカウントを削除</span><span>→</span></div></div>`,
+ role:'アカウントの状態を見る場所。登録・ログイン・ログアウト・削除をまとめる。',
+ feat:['未登録（ゲスト）か登録済みかを最初に見せる','登録済みなら表示名、メール、ユーザーID（8文字）、最後のバックアップ','ログアウト','アカウントの削除（Appleの審査で必須。確認を2回はさむ）'],
+ how:['ユーザーIDは8文字の英数字（0とO、1とIのような見まちがえやすい文字は使わない）。約1兆通りあり、作るときに重ならないか確かめる','短いIDは表示と問い合わせ用。IDだけでは引き継げないようにする（短いので当てられてしまう）。引き継ぎはメールとパスワードで','裏では認証サービスの長いID（UUID）も持ち、データはそちらにひもづける','削除すると認証サービスのアカウントとクラウドの進み具合を消す。端末の進み具合は残すか聞く','バックアップは、進み具合が変わったときに自動で送る（電波がなければ次に送る）'],
+ qs:['メールアドレスの変更を付けるか（確認メールがもう1回要る）']}
+];
+const SID=Object.fromEntries(S.map(s=>[s.id,s]));
+const KEY='cs-design-v1';
+let dec={};try{dec=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){dec={}}
+const saveDec=()=>{try{localStorage.setItem(KEY,JSON.stringify(dec))}catch(e){}};
+let mode='next',cur='overview',font='sys';
+try{font=localStorage.getItem(KEY+'-font')||'sys'}catch(e){}
+try{mode=localStorage.getItem(KEY+'-mode')||'next'}catch(e){}
+
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const visible=s=>mode==='next'||s.st!=='p';
+const mockOf=s=>(mode==='next'&&s.next?s.next:s.mock);
+const targets=fn=>fn?[...new Set([...fn().matchAll(/data-go="([\w-]+)"/g)].map(m=>m[1]))]:[];
+const outOf=s=>{const a=new Set([...targets(s.mock),...targets(s.next)]);a.delete(s.id);return [...a].filter(id=>SID[id])};
+const OUT=Object.fromEntries(S.map(s=>[s.id,outOf(s)]));
+const IN=Object.fromEntries(S.map(s=>[s.id,S.filter(o=>OUT[o.id].includes(s.id)).map(o=>o.id)]));
+const stLabel={b:'実装済み',c:'実装済み＋変更案',p:'提案'};
+
+function renderList(){
+  document.getElementById('list').innerHTML=G.map(([g,t])=>`<div class="grp">${t}</div>`+S.filter(s=>s.g===g).map(s=>`<button class="it ${s.st==='p'?'p':''} ${s.id===cur?'on':''} ${visible(s)?'':'dim'}" data-sel="${s.id}"><span class="dot"></span><span class="nm">${s.nm}</span>${dec[s.id]?.d?`<span class="dc">${{yes:'採用',hold:'保留',no:'なし'}[dec[s.id].d]}</span>`:s.dc?`<span class="dc">${s.dc}</span>`:''}</button>`).join('')).join('');
+}
+function renderMid(){
+  const s=SID[cur];
+  document.getElementById('m-now').classList.toggle('on',mode==='now');
+  document.getElementById('m-next').classList.toggle('on',mode==='next');
+  for(const f of ['sys','maru','ud'])document.getElementById('f-'+f).classList.toggle('on',font===f);
+  const stage=document.getElementById('stage'),where=document.getElementById('where');
+  if(s.map){
+    stage.innerHTML=`<div class="map"><div class="mg"><h4>単元の流れ</h4><div class="flow"><span>ホーム</span>→<span>単元</span>→<span>解説</span>→<span>確認テスト</span>→<span>依頼ゲーム</span>→<span>ノート</span></div></div>${G.map(([g,t])=>{const xs=S.filter(x=>x.g===g&&!x.map);return xs.length?`<div class="mg"><h4>${t}</h4><div class="chips">${xs.map(x=>`<button class="${x.st==='p'?'p':''}" data-sel="${x.id}">${x.nm}</button>`).join('')}</div></div>`:''}).join('')}<div class="mg"><h4>数</h4><div class="s" style="font-size:13px">画面 ${S.length-1}（実装済み ${S.filter(x=>x.st!=='p'&&!x.map).length}、提案 ${S.filter(x=>x.st==='p').length}）</div></div></div>`;
+    where.textContent='画面名を押すと、その画面のスマホ表示へ';return;
+  }
+  const isP=s.st==='p'&&mode==='now';
+  const html=isP?`<div style="padding:40px 10px;text-align:center"><p><b>${s.nm}</b></p><p class="s">この画面はまだ作っていない提案です。上で「提案を入れた形」にすると見られます。</p></div>`:mockOf(s)();
+  const hasTab=/class="tabbar"/.test(html);
+  stage.innerHTML=`<div class="pw"><div class="phone"><div class="scr ph f-${font}"><div class="sbar">9:41<i></i>100%</div><div class="pb"></div>${(s.st==='p'||(mode==='next'&&s.next))?`<span class="prop-flag">${s.st==='p'?'提案':'変更案'}</span>`:''}<div class="body${hasTab?' has-tab':''}">${html.replace(/<div class="tabbar">[\s\S]*$/,'')}</div>${hasTab?html.match(/<div class="tabbar">[\s\S]*$/)[0]:''}</div></div></div>`;fit();
+  where.innerHTML=s.route?`URL <code>${esc(s.route)}</code>${s.file?` ・ <code>${esc(s.file)}</code>`:''}`:(s.file?`<code>${esc(s.file)}</code>`:'まだコードはない');
+}
+const li=a=>a.map(x=>x.startsWith('＋')?`<li class="p">${esc(x.slice(1))}</li>`:`<li>${esc(x)}</li>`).join('');
+const lks=ids=>ids.length?ids.map(id=>`<button class="lk ${SID[id].st==='p'?'p':''}" data-sel="${id}">${SID[id].nm}</button>`).join(''):'<span class="none">なし</span>';
+function renderDoc(){
+  const s=SID[cur],d=dec[s.id]||{};
+  const st=s.st==='p'?'p':s.st==='c'?'c':'';
+  let extra='';
+  if(s.map) extra=`<div class="sec"><h3>無料と有料の線引き（案）</h3><div class="scroll"><table class="tb"><thead><tr><th>中身</th><th>無料</th><th>級ごとのパック（買い切り）</th></tr></thead><tbody><tr><td>依頼ゲーム</td><td>すべて</td><td></td></tr><tr><td>解説</td><td>基本の解説</td><td>詳しい解説（検定に出る細かい所）</td></tr><tr><td>確認テスト</td><td>各単元10問</td><td>追加の問題</td></tr><tr><td>模擬試験</td><td></td><td>数回分＋分野別練習</td></tr><tr><td>用語ノート・色名図鑑・配色ノート</td><td>すべて</td><td></td></tr></tbody></table></div></div><div class="sec"><h3>保存するもの（今）</h3><div class="scroll"><table class="tb"><thead><tr><th>項目</th><th>中身</th><th>例</th></tr></thead><tbody><tr><td>lessonDone</td><td>解説を読み終えた単元</td><td>tone: true</td></tr><tr><td>quizBest</td><td>確認テストの最高点</td><td>tone: 8</td></tr><tr><td>stars</td><td>依頼ごとの星（1〜3）</td><td>tone-garland: 3</td></tr><tr><td>notes</td><td>書き込んだ用語</td><td>tone:sameTone: true</td></tr></tbody></table></div></div>`;
+  document.getElementById('doc').innerHTML=`<div class="meta"><span class="st ${st}">${stLabel[s.st]}</span>${s.dc?`<span>${esc(s.dc==='1か所'?'1か所だけ選ぶ型':s.dc==='全部'?'全部決める型':s.dc)}</span>`:''}</div><h2>${esc(s.nm)}</h2><p class="role">${esc(s.role)}</p>
+  <div class="sec"><h3>${s.map?'方針':'機能'}</h3><ul>${li(s.feat)}</ul></div>
+  <div class="sec"><h3>仕組み</h3><ul>${li(s.how)}</ul></div>${extra}
+  ${s.map?'':`<div class="sec"><h3>画面遷移</h3><div class="links"><div><h4>この画面へ来る</h4>${lks(IN[s.id])}</div><div><h4>この画面から行く</h4>${lks(OUT[s.id])}</div></div></div>`}
+  <div class="sec"><h3>決めること</h3>${s.qs.length?`<ul>${s.qs.map(q=>`<li class="q">${esc(q)}</li>`).join('')}</ul>`:'<p class="none">今のところなし</p>'}</div>
+  <div class="sec"><h3>あなたの判断</h3><div class="dec seg" role="group" aria-label="判断">${[['yes','採用'],['hold','保留'],['no','なし・削除']].map(([k,t])=>`<button data-dec="${k}" class="${d.d===k?'on':''}">${t}</button>`).join('')}</div><textarea id="memo" placeholder="メモ（変えたい所、足したい機能など）">${esc(d.memo||'')}</textarea><p class="none">判断とメモはこのブラウザにだけ保存されます。「判断をまとめてコピー」で、Claudeに貼って伝えられます。</p><button class="b main copyall">判断をまとめてコピー</button></div>`;
+}
+function fit(){
+  const pw=document.querySelector('.pw');if(!pw)return;
+  const mid=document.getElementById('mid'),narrow=innerWidth<=900;
+  const w=mid.clientWidth-32;
+  const used=document.querySelector('.ctl').offsetHeight+document.getElementById('where').offsetHeight+50;
+  const h=narrow?Infinity:mid.clientHeight-used;
+  const k=Math.max(.55,Math.min(w/340,h/700,narrow?1.2:2.2));
+  pw.style.width=340*k+'px';pw.style.height=700*k+'px';pw.firstElementChild.style.transform=`scale(${k})`;
+}
+const fitRO=new ResizeObserver(fit);fitRO.observe(document.getElementById('mid'));
+function go(id,push=true){
+  if(!SID[id])return;cur=id;
+  if(push&&location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+  renderList();renderMid();renderDoc();
+  const sc=document.querySelector('.ph .body');if(sc)sc.scrollTop=0;
+  if(innerWidth<=900){const b=document.querySelector('.it.on');b&&b.scrollIntoView({inline:'center',block:'nearest'})}
+}
+const toast=t=>{const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+
+document.addEventListener('click',e=>{
+  const sel=e.target.closest('[data-sel]');if(sel){go(sel.dataset.sel);return}
+  const g=e.target.closest('.ph [data-go]');if(g){const id=g.dataset.go;if(SID[id]&&id!==cur){if(!visible(SID[id])){toast('この先は提案の画面です（「提案を入れた形」で見られます）');return}go(id)}else toast('同じ画面の中の動き');return}
+  const fb=e.target.closest('[data-font]');if(fb){font=fb.dataset.font;try{localStorage.setItem(KEY+'-font',font)}catch(x){}renderMid();return}
+  const m=e.target.closest('[data-mode]');if(m){mode=m.dataset.mode;try{localStorage.setItem(KEY+'-mode',mode)}catch(x){}go(cur,false);return}
+  const d=e.target.closest('[data-dec]');if(d){const k=d.dataset.dec;dec[cur]={...(dec[cur]||{}),d:(dec[cur]||{}).d===k?undefined:k};saveDec();renderList();renderDoc();return}
+});
+document.addEventListener('input',e=>{if(e.target.id==='memo'){dec[cur]={...(dec[cur]||{}),memo:e.target.value};saveDec()}});
+document.getElementById('hot').addEventListener('change',e=>document.body.classList.toggle('show-hot',e.target.checked));
+document.addEventListener('click',async e=>{if(!e.target.closest('.copyall'))return;
+  const lines=S.filter(s=>dec[s.id]&&(dec[s.id].d||dec[s.id].memo)).map(s=>`- ${s.nm}（${stLabel[s.st]}）: ${({yes:'採用',hold:'保留',no:'なし・削除'})[dec[s.id].d]||'判断なし'}${dec[s.id].memo?` ／ メモ: ${dec[s.id].memo.replace(/\n/g,' ')}`:''}`);
+  const text=lines.length?`画面設計の判断\n${lines.join('\n')}`:'';
+  if(!text){toast('まだ判断がありません');return}
+  try{await navigator.clipboard.writeText(text);toast('コピーしました')}catch(x){toast('コピーできませんでした')}
+});
+document.getElementById('clear').addEventListener('click',()=>{
+  const b=document.getElementById('clear');
+  if(b.dataset.arm){dec={};saveDec();delete b.dataset.arm;b.textContent='判断をすべて消す';renderList();renderDoc();toast('消しました')}
+  else{b.dataset.arm=1;b.textContent='もう一度押すと消えます';setTimeout(()=>{delete b.dataset.arm;b.textContent='判断をすべて消す'},3000)}
+});
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(SID[id]&&id!==cur)go(id,false)});
+go(SID[location.hash.slice(1)]?location.hash.slice(1):'overview',false);
+}
+</script>
+</body>
+</html>
